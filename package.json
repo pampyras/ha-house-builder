@@ -1,6 +1,6 @@
 {
   "name": "house-builder-card",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "3D house builder card for Home Assistant",

@@ -45,12 +45,15 @@ jobs:
   hacs:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         category: [integration, plugin]
     steps:
       - uses: hacs/action@main
         with:
           category: ${{ matrix.category }}
+          # needed only for the default HACS list, not for a custom repository
+          ignore: brands description images license topics
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}house-builder-card{display:block;height:100%}</style></head><body>
+<script>const q=new URLSearchParams(location.search),local=q.has('local');if(q.has('el'))window.__HB_SUN=[+q.get('el'),+(q.get('az')||200)];document.write(`<script src="${local?'local/':''}mock.js"><\/script>`);</script>
+<script type="module" src="ha-icon.js"></script>
+<script type="module">
+import './house-builder-card.js';
+new EventSource('/esbuild').addEventListener('change', () => location.reload());
+const card = document.createElement('house-builder-card'), conf = { type: 'custom:house-builder-card', height: '100vh', ...(q.get('file') ? { model_file: q.get('file') } : {}) };
+if (local) { const j = await fetch('local/mano-namas.json').then((r) => r.json()).catch(() => null); if (j) conf.model = j.model || j; }
+card.setConfig(conf); document.body.appendChild(card); window.__push = (h) => (card.hass = h); window.card = card;
+card.hass = __mockHass();
+// pavyzdiniam namui – netikri įrenginiai (dev/mock.js)
+if (!conf.model && !conf.model_file) { while (!card._ready) await new Promise((r) => setTimeout(r, 50)); if (!q.has('plain')) card._setModel(__mockModel(card._demo()), true); }
+</script>
+</body></html>

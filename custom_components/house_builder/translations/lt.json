@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Namo konstruktorius",
+        "description": "Prideda namo konstruktoriaus kortelę prie skydelių ir saugo namų modelius YAML failuose aplanke /config/house_builder/."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Namo konstruktorius jau pridėtas."
+    }
+  }
+}

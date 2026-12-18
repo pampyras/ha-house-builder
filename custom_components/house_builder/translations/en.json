@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "House Builder",
+        "description": "Adds the House Builder card to your dashboards and saves house models as YAML files in /config/house_builder/."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "House Builder is already added."
+    }
+  }
+}

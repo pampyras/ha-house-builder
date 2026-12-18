@@ -52,8 +52,8 @@ export function addFloor(m, b, { below = false, copyFrom = null, name = 'Floor',
     owner.levels.push(L.id); syncBasement(m, owner, false); }
   else if (b.group && up.length) { // atskiros formos aukštai: nauja dalis ant viršutinės
     owner = { ...copy(topPart), id: uid('b'), name: `${b.groupName || b.name} · ${L.name}`, levels: [L.id], base: y, h: r2(y + h + extra), plinth: 0, basement: 0, openings: [] };
-    topPart.roof = deckRoof(); topPart.h = y; m.buildings.splice(m.buildings.indexOf(topPart) + 1, 0, owner); }
-  else { b.levels.push(L.id); b.h = r2(Math.max(b.h, y + h + extra)); }
+    if (Number.isFinite(owner.roof?.h2)) owner.roof.h2 = r2(owner.roof.h2 + owner.h - topPart.h); topPart.roof = deckRoof(); topPart.h = y; m.buildings.splice(m.buildings.indexOf(topPart) + 1, 0, owner); }
+  else { b.levels.push(L.id); const nh = r2(Math.max(b.h, y + h + extra)); if (Number.isFinite(b.roof?.h2)) b.roof.h2 = r2(b.roof.h2 + nh - b.h); b.h = nh; }
   const S = copyFrom && m.levels.find((l) => l.id === copyFrom);
   if (S && S !== L) copyFloor(m, parts, S, L, owner);
   return L;
@@ -120,7 +120,7 @@ export function restack(m, before, first) {
       for (const o of b.openings || []) { const k = idx((o.sill ?? 1) + (o.h ?? 1.2) / 2); if (k && dyOf(k)) o.sill = rr((o.sill ?? 1) + dyOf(k)); }
       if (b.base) { const k = at(b.base); if (k) b.base = k.y; }
       if (b.h > 0.05) { const k = at(b.h); if (k && b.roof?.type === 'deck') b.h = k.y; // dalis baigiasi ties kito aukšto grindimis
-        else { const own = L.filter((l) => b.levels.includes(l.id) && oy(l) < b.h - 0.01), top = own[own.length - 1]; if (top && dyOf(top)) b.h = rr(b.h + dyOf(top)); } }
+        else { const own = L.filter((l) => b.levels.includes(l.id) && oy(l) < b.h - 0.01), top = own[own.length - 1]; if (top && dyOf(top)) { b.h = rr(b.h + dyOf(top)); if (Number.isFinite(b.roof?.h2)) b.roof.h2 = rr(b.roof.h2 + dyOf(top)); } } }
       syncBasement(m, b, false);
     }
   }
@@ -141,7 +141,7 @@ export function removeFloor(m, b, id) {
     for (const r of m.rooms) if (r.building === part.id) r.building = rest[0]?.id;
   } else {
     for (const p of parts) p.levels = (p.levels || []).filter((x) => x !== id);
-    if (isTop) { const h = part && part.h > 0.05 ? part : b; h.h = rr(Math.max(own[0].y + 1, h.h - L.h - s)); } // viršutinis – sienos nusileidžia; vidurinis – nusileidžia aukštesni aukštai
+    if (isTop) { const h = part && part.h > 0.05 ? part : b, nh = rr(Math.max(own[0].y + 1, h.h - L.h - s)); if (Number.isFinite(h.roof?.h2)) h.roof.h2 = rr(Math.max(own[0].y + 1, h.roof.h2 - (h.h - nh))); h.h = nh; } // viršutinis – sienos nusileidžia; vidurinis – nusileidžia aukštesni aukštai
   }
   if (!others) { for (const k of ['rooms', 'walls', 'doors', 'objects']) m[k] = m[k].filter((x) => x.level !== id); m.levels.splice(m.levels.indexOf(L), 1); }
   for (const p of partsOf(m, m.buildings.find((x) => parts.includes(x)) || b)) syncBasement(m, p, true);

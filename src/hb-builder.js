@@ -106,19 +106,25 @@ function makeTextures(THREE, renderer) {
 }
 
 
+// dvišlaitis stogas: antro šlaito (galinio / kairio) sienos aukštis ir kraigo poslinkis nuo vidurio
+export const eaves2 = (b) => (b.roof?.type === 'gable' && !b.pts && Number.isFinite(b.roof.h2) ? b.roof.h2 : b.h);
+export function gableRidge(b) {
+  const R = b.roof, tn = Math.tan((R.pitch || 0) * DEG), C = R.dir === 'z' ? b.w / 2 : b.d / 2, h2 = eaves2(b);
+  const c0 = tn > 0.01 ? Math.max(-C + 0.05, Math.min(C - 0.05, (b.h - h2) / (2 * tn))) : 0; return { c0, y: b.h + (C - c0) * tn, C, h2 };
+}
 // roof height (underside, at wall line level) at local point
 export function roofY(b, lx, lz) {
   const R = b.roof, tn = Math.tan((R.pitch || 0) * DEG), h = b.h, hw = b.w / 2, hd = b.d / 2;
   if (b.pts) { const P = roofPlanes(b); return P.length ? h + Math.min(...P.map((q) => q.f(lx, lz))) * tn : h; }
   switch (R.type) {
-    case 'gable': return R.dir === 'z' ? h + (hw - Math.abs(lx)) * tn : h + (hd - Math.abs(lz)) * tn;
+    case 'gable': { const h2 = eaves2(b); return R.dir === 'z' ? Math.min(h + (hw - lx) * tn, h2 + (hw + lx) * tn) : Math.min(h + (hd - lz) * tn, h2 + (hd + lz) * tn); }
     case 'hip': return h + Math.max(0, Math.min(hd - Math.abs(lz), hw - Math.abs(lx))) * tn;
     case 'shed': return h + ({ back: lz + hd, front: hd - lz, left: lx + hw, right: hw - lx }[R.low || 'back']) * tn;
     default: return h;
   }
 }
 export function ridgeY(b) { const R = b.roof, tn = Math.tan((R.pitch || 0) * DEG);
-  if (R.type === 'gable') return b.h + (R.dir === 'z' ? b.w : b.d) / 2 * tn;
+  if (R.type === 'gable') return gableRidge(b).y;
   if (R.type === 'hip') return b.h + Math.min(b.w, b.d) / 2 * tn;
   if (R.type === 'shed') return b.h + (['left', 'right'].includes(R.low) ? b.w : b.d) * tn;
   return b.h + 0.25; }
@@ -332,7 +338,7 @@ export class Builder {
       const top = (u) => { const lx = si.c[0] + si.u[0] * u, lz = si.c[1] + si.u[1] * u; return roofY(b, lx, lz); };
       const base = b.base || 0;
       const sh = new T.Shape(); sh.moveTo(-L, base); sh.lineTo(L, base); sh.lineTo(L, top(L));
-      const brk = poly ? roofBreaks(b, si) : b.roof.type === 'gable' || b.roof.type === 'hip' ? [0] : [];
+      const brk = poly ? roofBreaks(b, si) : b.roof.type === 'gable' ? (() => { const k = b.roof.dir === 'z' ? 0 : 1; if (Math.abs(si.u[k]) < 0.5) return []; const u = (gableRidge(b).c0 - si.c[k]) / si.u[k]; return Math.abs(u) < L ? [u] : []; })() : b.roof.type === 'hip' ? [0] : [];
       for (const u of [...brk].reverse()) sh.lineTo(u, top(u));
       sh.lineTo(-L, top(-L)); sh.closePath();
       const ops = (b.openings || []).filter((o) => o.side === side);
@@ -497,12 +503,12 @@ export class Builder {
       return pl.map((q) => { const poly = pl.reduce((P, r) => (r === q ? P : clipHalf(P, (x, z) => r.f(x, z) - q.f(x, z))), out);
         return { name: q.name, outN: q.outN, out, pts: orient(poly).map(([x, z]) => [x, h + tn * q.f(x, z), z]), n: [tn * q.outN[0], 1, tn * q.outN[1]] }; }).filter((f) => f.pts.length >= 3); }
     const yE = h - o * tn, faces = [];
-    const F = (name, pts, outN) => faces.push({ name, pts, outN });
+    const F = (name, pts, outN, eh) => faces.push({ name, pts, outN, eh });
     if (R.type === 'gable') {
       const along = R.dir === 'z';
-      const A = along ? hd : hw, C = along ? hw : hd, ridge = h + C * tn, P = (a, y, c) => (along ? [c, y, a] : [a, y, c]);
-      F(along ? 'right' : 'front', [P(-A - og, yE, C + o), P(A + og, yE, C + o), P(A + og, ridge, 0), P(-A - og, ridge, 0)], along ? [1, 0] : [0, 1]);
-      F(along ? 'left' : 'back', [P(A + og, yE, -C - o), P(-A - og, yE, -C - o), P(-A - og, ridge, 0), P(A + og, ridge, 0)], along ? [-1, 0] : [0, -1]);
+      const A = along ? hd : hw, { c0, y: ridge, h2 } = gableRidge(b), yE2 = h2 - o * tn, P = (a, y, c) => (along ? [c, y, a] : [a, y, c]);
+      F(along ? 'right' : 'front', [P(-A - og, yE, (along ? hw : hd) + o), P(A + og, yE, (along ? hw : hd) + o), P(A + og, ridge, c0), P(-A - og, ridge, c0)], along ? [1, 0] : [0, 1], h);
+      F(along ? 'left' : 'back', [P(A + og, yE2, -(along ? hw : hd) - o), P(-A - og, yE2, -(along ? hw : hd) - o), P(-A - og, ridge, c0), P(A + og, ridge, c0)], along ? [-1, 0] : [0, -1], h2);
     } else if (R.type === 'hip') {
       const along = b.d > b.w, A = along ? hd : hw, C = along ? hw : hd, ridge = h + C * tn, ra = A - C, P = (a, y, c) => (along ? [c, y, a] : [a, y, c]);
       const ea = A + o, ec = C + o;
@@ -562,7 +568,7 @@ export class Builder {
       const N = pts.length, top = pts.map((p) => p.clone().addScaledVector(n, th)), pos = [], uv = [];
       const UV = (p) => [p.dot(e), p.dot(sdir)];
       const tri = (a, b2, c) => { pos.push(...a.toArray(), ...b2.toArray(), ...c.toArray()); uv.push(...UV(a), ...UV(b2), ...UV(c)); };
-      const s0 = sideInfo(b, f.name), O0 = V([s0.c[0], b.h, s0.c[1]]), ring = pts.map((p) => UV(p.clone().sub(O0)));
+      const s0 = sideInfo(b, f.name), O0 = V([s0.c[0], f.eh ?? b.h, s0.c[1]]), ring = pts.map((p) => UV(p.clone().sub(O0)));
       const holes = this.roofHoles(b, (x) => this.roofFace(faces, x.face) === f, (q) => pip(q, ring)), hp = holes.flat().map(([u, s]) => O0.clone().addScaledVector(e, u).addScaledVector(sdir, s));
       const lo = [...pts, ...hp], hi = [...top, ...hp.map((p) => p.clone().addScaledVector(n, th))], v2 = ([x, y]) => new T.Vector2(x, y), flat = [...ring, ...holes.flat()];
       for (const t3 of T.ShapeUtils.triangulateShape(ring.map(v2), holes.map((h) => h.map(v2)))) { let [a, c, d] = t3; const A = flat[a], C = flat[c], D = flat[d];
@@ -594,7 +600,7 @@ export class Builder {
       }
       // reference frame for features: wall-line eave midpoint
       const si = sideInfo(b, f.name);
-      const O = V([si.c[0], b.h, si.c[1]]);
+      const O = V([si.c[0], f.eh ?? b.h, si.c[1]]);
       frames.push({ name: f.name, outN: f.outN, O: O.toArray(), e: e.toArray(), sdir: sdir.toArray(), n: n.toArray(), th });
     }
     this.roofFeatures(b, g, frames);

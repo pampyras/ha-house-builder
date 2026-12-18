@@ -50,8 +50,8 @@ button{font-family:inherit}
 .tab ha-icon{--mdc-icon-size:17px}.tab:hover{color:#fff;background:rgba(255,255,255,.08)}
 .tab.on{background:linear-gradient(135deg,#ffc16e,#ff8a3d);color:#2a1606;box-shadow:0 4px 18px rgba(255,150,60,.38)}
 .room.info{text-align:left;min-width:130px;max-width:240px;white-space:normal}.room.info b{justify-content:flex-start}.info .rows{display:grid;gap:2px;margin-top:4px}.info .r{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;white-space:nowrap}.info .r span{color:#9fb0cf;overflow:hidden;text-overflow:ellipsis}.info .r i{font-style:normal;font-weight:600;color:#fff}.info .r.on i{color:#4ff0c0}.info .m:empty{display:none}
-.room{pointer-events:auto;cursor:pointer;padding:6px 11px;border-radius:12px;background:rgba(9,14,28,.78);border:1px solid rgba(160,190,255,.22);backdrop-filter:blur(8px);font-size:12px;white-space:nowrap;text-align:center;position:relative;color:#e6eefc;transition:border-color .25s,box-shadow .25s,transform .2s}
-.room:hover{transform:translateY(-2px);border-color:rgba(160,190,255,.55)}
+.room{pointer-events:auto;cursor:pointer;padding:6px 11px;border-radius:12px;background:rgba(9,14,28,.78);border:1px solid rgba(160,190,255,.22);backdrop-filter:blur(8px);font-size:12px;white-space:nowrap;text-align:center;position:relative;color:#e6eefc;transition:border-color .25s,box-shadow .25s,translate .2s}
+.room:hover{translate:0 -2px;border-color:rgba(160,190,255,.55)}
 .room b{font-weight:600;font-size:12.5px;color:#fff;display:flex;align-items:center;gap:5px;justify-content:center}.room b ha-icon{--mdc-icon-size:15px;color:#9fb6ff}
 .room .m{color:#b0bdd8;font-size:11px;margin-top:2px}.room .m:empty{display:none}
 .room.lit{border-color:rgba(255,185,100,.65);box-shadow:0 0 20px rgba(255,160,60,.3)}
@@ -76,8 +76,8 @@ button{font-family:inherit}
 .btn.pri{background:linear-gradient(135deg,#ffc16e,#ff8a3d);color:#2a1606;border:0}.btn.on{background:rgba(255,180,90,.25);border-color:rgba(255,180,90,.55)}
 .btn.danger{color:#ff9d9d}.btn:disabled{opacity:.4;cursor:default}
 .val{font-variant-numeric:tabular-nums;color:#dbe6ff;font-size:13.5px;white-space:nowrap}.clim{display:flex;align-items:center;gap:6px}
-.lb{pointer-events:auto;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(9,14,28,.8);border:1px solid rgba(160,190,255,.28);color:#9fb0cf;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .2s,box-shadow .2s,transform .15s}
-.lb ha-icon{--mdc-icon-size:17px;pointer-events:none}.lb:hover{transform:scale(1.12)}.lb.hold{transform:scale(1.25)}
+.lb{pointer-events:auto;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(9,14,28,.8);border:1px solid rgba(160,190,255,.28);color:#9fb0cf;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .2s,box-shadow .2s,scale .15s}
+.lb ha-icon{--mdc-icon-size:17px;pointer-events:none}.lb[data-n]::after{content:attr(data-n);position:absolute;right:-5px;top:-5px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#2a3550;color:#dfe8ff;font-size:10px;font-weight:600;line-height:15px;text-align:center;border:1px solid rgba(160,190,255,.35)}.lb:hover{scale:1.12}.lb.hold{scale:1.25}
 .lb.on{background:var(--c,#ffbf6e);color:#231705;border-color:rgba(255,255,255,.6);box-shadow:0 0 18px var(--c,#ffa64a)}
 .lc{padding:0 2px 12px 32px;display:grid;gap:7px}.lc label{display:flex;align-items:center;gap:8px;font-size:11px;color:#8494b6}
 .lc input[type=range]{flex:1;accent-color:#ff9d3d;min-width:0}.lc .ct{accent-color:#ffd59a}
@@ -140,7 +140,7 @@ class HouseBuilderCard extends HTMLElement {
   static getConfigElement() { return document.createElement(TAG + '-editor'); }
   // the model shown: from the file (model_file) or from the card configuration (model)
   _srcModel() { return this._config.model_file ? this._fileModel : this._config.model; }
-  _hbWS(cmd, data = {}) { return this._hass.callWS({ type: 'house_builder/' + cmd, ...data }); }
+  _hbWS(cmd, data = {}) { return this._hass?.callWS ? this._hass.callWS({ type: 'house_builder/' + cmd, ...data }) : Promise.reject({ code: 'unknown_command' }); }
   async _loadFile(keepView = true) {
     const id = this._config.model_file; this._fileId = id; if (!id) return;
     let m = null;
@@ -272,7 +272,10 @@ class HouseBuilderCard extends HTMLElement {
     for (const o of this._model.objects) { if (!o.entity || !this._L.cat.HB.objects.get(o.type)?.light) continue; const r = this._B.roomAt(o); if (r) (this._roomObjs[r.id] ||= []).push({ entity: o.entity, ...(o.name ? { name: o.name } : {}) }); }
     // labels: rooms + markers
     this._rooms = res.rooms.map((rm) => ({ ...rm, chip: this._chip(rm.def.name, rm.def.icon, () => this._openPanel({ kind: 'room', id: rm.def.id }), rm.center, res.levelGroups[rm.def.level]) }));
-    this._lightBtns = this._config.light_icons === false ? [] : this._model.objects.filter((o) => /^(light|switch)\./.test(o.entity || '') && this._L.cat.HB.objects.get(o.type)?.light && res.objects[o.id]).map((o) => this._lightBtn(o, res.objects[o.id]));
+    // šviestuvai su tuo pačiu įrenginiu tame pačiame aukšte (ar kieme) – vienas mygtukas
+    const lg = new Map(); for (const o of this._model.objects) { const rec = res.objects[o.id]; if (this._config.light_icons === false || !/^(light|switch)\./.test(o.entity || '') || !this._L.cat.HB.objects.get(o.type)?.light || !rec) continue;
+      const k = `${o.entity}|${rec.inside ? this._B.roomAt(o)?.level || o.level || '' : ''}`; if (!lg.has(k)) lg.set(k, []); lg.get(k).push(o); }
+    this._lightBtns = [...lg.values()].map((G) => this._lightBtn(G[0], res.objects[G[0].id], G));
     this._markers = res.markers.map((mk) => ({ ...mk, chip: mk.info ? this._infoCard(mk) : this._chip((mk.obj.p?.title || mk.obj.chip ? mk.p.title : tr('Marker')), mk.p.icon, () => this._openPanel({ kind: 'object', id: mk.obj.id }), mk.pos) }));
     this._emitKey = null; this._envKey = null;
     this._applyMode();
@@ -287,11 +290,11 @@ class HouseBuilderCard extends HTMLElement {
     return [h, inn];
   }
   // round light button: tap – on/off, hold (or right click) – panel with brightness, colour and effect
-  _lightBtn(o, rec) {
-    const el = document.createElement('div'); el.className = 'lb'; el.innerHTML = '<ha-icon icon="mdi:lightbulb-outline"></ha-icon>';
-    const name = o.name || tr(this._L.cat.HB.objects.get(o.type)?.name), more = () => { el.classList.remove('hold'); this._openPanel({ kind: 'entity', id: o.entity, name }); };
+  _lightBtn(o, rec, G = [o]) {
+    const el = document.createElement('div'); el.className = 'lb'; el.innerHTML = '<ha-icon icon="mdi:lightbulb-outline"></ha-icon>'; if (G.length > 1) el.dataset.n = G.length;
+    const name = G.length > 1 ? this._st(o.entity)?.attributes.friendly_name || o.entity : o.name || tr(this._L.cat.HB.objects.get(o.type)?.name), more = () => { el.classList.remove('hold'); this._openPanel({ kind: 'entity', id: o.entity, name }); };
     let t = null, long = false, at = null, t0 = 0;
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button > 0) return; long = false; at = [e.clientX, e.clientY]; t0 = e.timeStamp; el.classList.add('hold'); t = setTimeout(() => { long = true; more(); }, 480); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button > 0) return; try { el.setPointerCapture(e.pointerId); } catch { /* */ } long = false; at = [e.clientX, e.clientY]; t0 = e.timeStamp; el.classList.add('hold'); t = setTimeout(() => { long = true; more(); }, 480); });
     el.addEventListener('pointermove', (e) => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 8) { clearTimeout(t); el.classList.remove('hold'); at = null; } });
     el.addEventListener('pointerup', (e) => { e.stopPropagation(); clearTimeout(t); el.classList.remove('hold'); if (!at || this._ed) return; at = null;
       // the real press time decides; on a busy device the timer may fire before a short tap is handled
@@ -300,7 +303,9 @@ class HouseBuilderCard extends HTMLElement {
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(t); if (!long) more(); });
     el.addEventListener('click', (e) => e.stopPropagation()); el.title = name;
     rec.group.updateMatrixWorld(true); const bb = new this._L.THREE.Box3().setFromObject(rec.group), y = (o.y ?? 0) + 3;
-    const obj = new this._L.CSS2DObject(el); obj.position.set(o.x, Math.min(isFinite(bb.max.y) ? bb.max.y : y, y) + 0.3, o.z); this._res.root.add(obj); this._labels.push(obj); el._obj = obj;
+    // keli šviestuvai viename kambaryje – mygtukas jų viduryje, kitaip – prie pirmojo
+    const rm = G.length > 1 && this._B.roomAt(o), mid = rm && G.every((x) => this._B.roomAt(x) === rm) ? [G.reduce((a, x) => a + x.x, 0) / G.length, G.reduce((a, x) => a + x.z, 0) / G.length] : [o.x, o.z];
+    const obj = new this._L.CSS2DObject(el); obj.position.set(mid[0], Math.min(isFinite(bb.max.y) ? bb.max.y : y, y) + 0.3, mid[1]); this._res.root.add(obj); this._labels.push(obj); el._obj = obj;
     return { o, el, obj, level: rec.inside ? this._B.roomAt(o)?.level || o.level || null : null };
   }
   // informacinė kortelė 3D vaizde: pavadinimas ir pasirinktų įrenginių būsenos
@@ -1206,9 +1211,9 @@ class HouseBuilderCard extends HTMLElement {
       { const B = this._L.bld, parts = B.partsOf(m, b), mine = B.unitLevels(m, parts).sort((x, c) => c.y - x.y), G = mine.find((l) => !B.isUnder(l)) ? [...mine].reverse().find((l) => !B.isUnder(l)) : mine[0], def = G?.id || '', ix = (l) => m.levels.indexOf(l);
         const shared = (l) => m.buildings.filter((x) => !parts.includes(x) && x.levels?.includes(l.id)).map((x) => x.groupName || x.name);
         h += `<h4>${tr('Floors')}</h4><div class="muted">${tr('Floors are stacked: enter the ground floor level and the height of each floor, the rest is calculated. Floors below the ground floor are basements.')}</div>`;
-        h += mine.map((l) => `<div class="g3" style="grid-template-columns:1.4fr 1fr 1fr 26px;align-items:end"><div><label>${tr('Name')}</label><input data-p="levels.${ix(l)}.name" value="${esc(l.name)}"></div>`
+        h += mine.map((l) => `<div class="g3" style="grid-template-columns:1.4fr 1fr 1fr auto;align-items:end"><div><label>${tr('Name')}</label><input data-p="levels.${ix(l)}.name" value="${esc(l.name)}"></div>`
           + (l === G ? `<div><label>${tr('Floor above ground')}</label><input type="number" step="0.05" data-p="levels.${ix(l)}.y" data-t="n" value="${l.y}"></div>` : `<div><label>${tr('Floor level')}</label><div class="val" style="padding:7px 0">${r2(l.y)} m</div></div>`)
-          + `<div><label>${tr('Height')}</label><input type="number" step="0.05" data-p="levels.${ix(l)}.h" data-t="n" value="${l.h}"></div><button class="btn sq danger" data-a="bfloor-del" data-v="${esc(l.id)}" title="${tr('Remove floor')}"><ha-icon icon="mdi:close"></ha-icon></button></div>`
+          + `<div><label>${tr('Height')}</label><input type="number" step="0.05" data-p="levels.${ix(l)}.h" data-t="n" value="${l.h}"></div><div style="display:flex;gap:3px">${mine.length > 1 && !B.isUnder(l) ? `<button class="btn sq ${b.group && b.levels.includes(l.id) ? 'on' : ''}" data-a="floor-shape" data-v="${esc(l.id)}" title="${tr('Own shape for this floor')}"><ha-icon icon="mdi:vector-polygon"></ha-icon></button>` : ''}<button class="btn sq danger" data-a="bfloor-del" data-v="${esc(l.id)}" title="${tr('Remove floor')}"><ha-icon icon="mdi:close"></ha-icon></button></div></div>`
           + (shared(l).length ? `<div class="muted" style="margin:-2px 0 4px">${tr('Shared with:')} ${esc(shared(l).join(', '))}</div>` : '')).join('') || `<div class="muted">${tr('No floors yet.')}</div>`;
         h += `<div class="g2"><div><label>${tr('Slab thickness')}</label><input type="number" step="0.01" data-p="slab" data-t="n" value="${B.slabOf(m)}"></div><div><label>${tr('New floor copies')}</label><select data-a="fcopy"><option value="">${tr('Nothing (empty floor)')}</option>${mine.map((l) => `<option value="${esc(l.id)}" ${l.id === def ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>`
           + `<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-a="floor-up"><ha-icon icon="mdi:home-plus-outline"></ha-icon>${tr('Add floor above')}</button><button class="btn" data-a="floor-down"><ha-icon icon="mdi:home-floor-negative-1"></ha-icon>${tr('Add basement')}</button></div>`
@@ -1217,6 +1222,8 @@ class HouseBuilderCard extends HTMLElement {
         if (other.length && !b.group) h += `<label>${tr('Share a floor of another building (same floor tab)')}</label><div class="chk">${other.map((l) => `<label><input type="checkbox" data-a="blevel" data-v="${esc(l.id)}">${esc(l.name)}</label>`).join('')}</div>`; }
       h += `<h4>${tr('Roof')}</h4><div class="g2">${sel('roof.type', tr('Type'), R.type, [['gable', tr('Gable')], ['hip', tr('Hip')], ['shed', tr('Shed')], ['flat', tr('Flat')], ['deck', tr('Slab / terrace')], ['none', tr('No roof')]])}`;
       if (R.type === 'gable') h += sel('roof.dir', tr('Ridge along'), R.dir, [['x', tr('Length (x)')], ['z', tr('Depth (z)')]]);
+      if (R.type === 'gable' && !b.pts) { const [s1, s2] = R.dir === 'z' ? [tr('Right'), tr('Left')] : [tr('Front'), tr('Back')];
+        h += N('h', `${tr('Wall height under the slope')}: ${s1}`, b.h) + N('roof.h2', `${tr('Wall height under the slope')}: ${s2}`, Number.isFinite(R.h2) ? R.h2 : b.h); }
       if (R.type === 'shed') h += sel('roof.low', tr('Low side'), R.low, low);
       if (!['flat', 'none', 'deck'].includes(R.type)) h += N('roof.pitch', tr('Pitch, °'), R.pitch, 1);
       h += `${R.type === 'deck' ? '' : N('roof.over', tr('Eaves overhang'), R.over)}${['gable', 'shed'].includes(R.type) ? N('roof.overG', tr('Gable overhang'), R.overG) : ''}<div><label>${tr('Roofing')}</label>${this._edMatSel('roof.mat', R.mat, R.type === 'deck' ? ['ground', 'roof'] : ['roof'])}</div><div><label>${tr('Trim')}</label>${this._edMatSel('roof.trim', R.trim, ['frame', 'roof'])}</div></div>`;
@@ -1279,6 +1286,8 @@ class HouseBuilderCard extends HTMLElement {
       h += `<h3><ha-icon icon="${esc(def.icon || 'mdi:cube-outline')}"></ha-icon>${esc(el.name || tr(def.name))}</h3><div class="g2">${Tx('name', tr('Name'), el.name)}${sel('type', tr('Type'), el.type, HB.objects.list().map((x) => [x.id, tr(x.name)]))}${N('x', 'x', el.x)}${N('z', 'z', el.z)}${N('y', tr('Height above ground'), el.y ?? def.y ?? 0)}${N('rot', tr('Rotation, °'), el.rot, 1)}</div>`;
       if (!def.marker) h += `<h4>${tr('HA devices')}</h4><label>${def.light ? tr('Device (glows when on)') : def.screen ? tr('Device (shows a picture when on)') : tr('Main device')}</label>${this._edEntityInput('entity', el.entity, def.light ? 'light|switch' : def.domain)}`
         + (def.light || def.screen ? `<div class="chk" style="margin-top:6px"><label><input type="checkbox" data-a="auto" ${el.auto ? 'checked' : ''}>${def.screen ? tr('No device – always on') : tr('No device – glows at night')}</label></div>` : '')
+        + (def.light ? (() => { const B = this._B, r = B?.roomAt(el), same = m.objects.filter((o) => o !== el && o.type === el.type && (B?.roomAt(o)?.id || null) === (r?.id || null));
+          return same.length ? `<button class="btn" data-a="link-lights" style="margin-top:6px"><ha-icon icon="mdi:link-variant"></ha-icon>${tr('Same device for all similar lights here')} (${same.length + 1})</button><div class="muted" style="margin-top:4px">${r ? tr('All lights of this kind in this room get this device: one switch turns them all on and they share one button.') : tr('All lights of this kind outside get this device: one switch turns them all on and they share one button.')}</div>` : ''; })() : '')
         + `<h4>${tr('Show only when')}</h4><div class="g2"><div style="grid-column:1/-1"><label>${tr('Entity (e.g. device_tracker.car)')}</label>${this._edEntityInput('show.entity', el.show?.entity)}</div>`
         + `<div><label>${tr('State')}</label><input data-p="show.state" value="${esc(el.show?.state || '')}" placeholder="${tr('home, on, >20; empty = on')}"></div>${sel('show.not', tr('When the state is'), el.show?.not ? '1' : '', [['', tr('This – show')], ['1', tr('This – hide')]])}</div>`
         + `<label>${tr('Other devices')}</label>${this._edEntities('items', el.items)}<div class="chk" style="margin-top:6px"><label><input type="checkbox" data-a="ochip" ${el.chip ? 'checked' : ''}>${tr('Show a label with its state')}</label></div>`;
@@ -1332,6 +1341,12 @@ class HouseBuilderCard extends HTMLElement {
     if (a === 'del-level') { const l = m.levels[+t.dataset.i]; if (m.rooms.some((r) => r.level === l.id) && !confirm(tr('This floor has rooms – they will be removed too. Continue?'))) return;
       for (const k of ['rooms', 'walls', 'doors']) m[k] = m[k].filter((r) => r.level !== l.id);
       const before = new Map(m.levels.map((x) => [x.id, x.y])); for (const b of m.buildings) { const had = b.levels?.includes(l.id); b.levels = (b.levels || []).filter((x) => x !== l.id); if (had) this._L.bld.syncBasement(m, b, true); } m.buildings = m.buildings.filter((b) => !b.group || b.levels.length); m.levels.splice(+t.dataset.i, 1); this._L.bld.restack(m, before); this._edTop(); return this._edCommit('lvl'); }
+    if (a === 'link-lights') { const B = this._B, r = B?.roomAt(el), same = m.objects.filter((o) => o !== el && o.type === el.type && (B?.roomAt(o)?.id || null) === (r?.id || null));
+      if (!el.entity) return this._toast(tr('Choose the device first'));
+      for (const o of same) { o.entity = el.entity; delete o.auto; } this._toast(`${tr('Linked lights:')} ${same.length + 1}`); return this._edCommit('link'); }
+    if (a === 'floor-shape') { const id = t.dataset.v, P = el.group ? this._L.bld.partsOf(m, el) : this._L.bld.splitFloors(m, el), part = P.find((x) => x.levels.includes(id)) || el;
+      E.level = id; this._focus(id); this._edTop(); this._edSelect('building', part.id);
+      this._toast(`${m.levels.find((l) => l.id === id)?.name || ''}: ${tr('drag the corners and walls of this floor; the other floors stay as they are')}`); return this._edCommit('floors'); }
     if (a === 'bfloor-del') { const id = t.dataset.v, L = m.levels.find((l) => l.id === id), alone = !m.buildings.some((x) => !this._L.bld.partsOf(m, el).includes(x) && x.levels?.includes(id));
       if (alone && [...m.rooms, ...m.objects].some((r) => r.level === id) && !confirm(tr('This floor has rooms – they will be removed too. Continue?'))) return;
       this._L.bld.removeFloor(m, el, id); const nb = m.buildings.find((x) => x.id === el.id) || m.buildings.find((x) => el.group && x.group === el.group);

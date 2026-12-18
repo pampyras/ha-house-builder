@@ -78,6 +78,10 @@ To add a part to an existing building, start an exterior wall on one of its wall
 
 `Shift` keeps 45° angles, `Enter` finishes. To reshape a rectangular building, press **Free shape**, then drag corners or the middle points of walls. Double-click a wall point to add a corner, double-click a corner to remove it. Rooms move together with the exterior wall. In the building settings, **Different shape per floor** separates the floors and **Make all floors match this one** joins them again.
 
+A gable roof on a rectangular building can have a different wall height under each slope (**Wall height under the slope** in the roof settings): the ridge moves and the pitch stays the same.
+
+To give one floor its own outline (e.g. a larger ground floor), press the ▱ button next to that floor in the building's *Floors* section and drag its corners and walls; the other floors stay as they are.
+
 A hip roof fits convex shapes exactly. On L or U shapes, hip and gable roofs cover the surrounding rectangle and are cut to the outline; a flat roof is the simplest choice there.
 
 ## Floors and basement
@@ -88,7 +92,7 @@ Select a building and use **Add floor above** or **Add basement** in its *Floors
 
 ## Objects and devices
 
-**Lights**: every light with a `light.*` or `switch.*` entity gets a round button in the view (indoor ones on their floor, outdoor ones in the yard view). Tap to switch it on or off; hold it for brightness, colour temperature, colour and effects. The same controls are shown in room panels for lights that are on.
+**Lights**: every light with a `light.*` or `switch.*` entity gets a round button in the view (indoor ones on their floor, outdoor ones in the yard view). Tap to switch it on or off; hold it for brightness, colour temperature, colour and effects. Lights with the same device on one floor (or outside) share one button with a number. In a light's settings, **Same device for all similar lights here** gives all lights of that kind in the room (or outside) the same device, e.g. a light group or a switch for all garden lanterns. The same controls are shown in room panels for lights that are on.
 
 Any object (sofa, tree, car…) can have a **main device** and a list of **other devices**. Clicking the object opens a panel with their controls. **Show a label with its state** adds a label above the object.
 

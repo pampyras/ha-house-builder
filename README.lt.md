@@ -105,6 +105,10 @@ Prie esamo pastato dalį prijungsi taip: pradėk lauko sieną ant jo sienos, nub
 
 Keturšlaitis stogas tiksliai prisitaiko prie iškilų formų. Ant L ar U formos jis (kaip ir dvišlaitis) dengia visą gaubiantį stačiakampį ir nukerpamas pagal kontūrą; tokiai formai paprasčiausias yra plokščias.
 
+
+Dvišlaičio stogo stačiakampiame pastate po kiekvienu šlaitu gali būti skirtingas sienos aukštis (stogo nustatymuose **Sienos aukštis po šlaitu**): kraigas pasislenka, nuolydis lieka tas pats.
+
+Kad vienas aukštas turėtų savo kontūrą (pvz. didesnis pirmas aukštas), pastato skiltyje *Aukštai* spausk ▱ mygtuką prie to aukšto ir tempk jo kampus bei sienas; kiti aukštai lieka tokie patys.
 ## Aukštai ir rūsys
 
 Aukštai nustatomi kiekvienam pastatui: pažymėk pastatą ir atsidaryk jo skiltį *Aukštai*. Aukštai dedami vienas ant kito: nurodai tik pirmo aukšto **Grindys virš žemės**, kiekvieno aukšto **Aukštį** ir vieną **Perdangos storį**. Kitų aukštų grindų lygis apskaičiuojamas: aukštesni aukštai kyla nuo pirmo, rūsiai leidžiasi žemyn. Pastato rūsio gylis išeina iš žemiausio jo rūsio aukšto. Pasislinkus aukštui, kartu pasislenka jo langai, daiktai, pastato sienos ir laiptai. Keli pastatai gali turėti bendrą aukštą (tas pats aukšto skirtukas): lauko sienos įrankiu nubrėžtas naujas pastatas naudoja esamus aukštus, o *Naudoti kito pastato aukštą* jį prideda; forma parodo, kurie aukštai bendri.
@@ -113,7 +117,7 @@ Pažymėk pastatą ir jo skiltyje *Aukštai* spausk **Pridėti aukštą viršuje
 
 ## Daiktai ir įrenginiai
 
-**Šviestuvai**: kiekvienas šviestuvas su `light.*` ar `switch.*` objektu gauna apvalų mygtuką (vidaus – savo aukšto vaizde, lauko – kiemo vaizde). Paspaudus šviesa įjungiama arba išjungiama, palaikius atsidaro ryškumas, spalvos temperatūra, spalva ir efektai. Tie patys valdikliai rodomi ir kambario skydelyje prie įjungtų šviestuvų.
+**Šviestuvai**: kiekvienas šviestuvas su `light.*` ar `switch.*` objektu gauna apvalų mygtuką (vidaus – savo aukšto vaizde, lauko – kiemo vaizde). Paspaudus šviesa įjungiama arba išjungiama, palaikius atsidaro ryškumas, spalvos temperatūra, spalva ir efektai. Šviestuvai su tuo pačiu įrenginiu viename aukšte (ar lauke) turi vieną bendrą mygtuką su skaičiumi. Šviestuvo nustatymuose **Tas pats įrenginys visiems tokiems šviestuvams čia** visiems tokiems šviestuvams kambaryje (ar lauke) priskiria tą patį įrenginį, pvz. šviesų grupę ar jungiklį visiems sodo žibintams. Tie patys valdikliai rodomi ir kambario skydelyje prie įjungtų šviestuvų.
 
 Bet kuris daiktas (sofa, medis, automobilis…) gali turėti **pagrindinį įrenginį** ir **kitų įrenginių** sąrašą. Spustelėjus daiktą atsidaro jų valdymo skydelis. **Rodyti žymą su būsena** virš daikto prideda užrašą.
 

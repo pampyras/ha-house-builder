@@ -11,6 +11,14 @@ export const tr = (s) => (s && typeof s === 'object' ? s[lang] ?? s.en ?? Object
 
 // lietuvių kalba
 addLanguage('lt', {
+  'Own shape for this floor': 'Atskira šio aukšto forma',
+  'drag the corners and walls of this floor; the other floors stay as they are': 'tempkite šio aukšto kampus ir sienas, kiti aukštai liks nepakeisti',
+  'Same device for all similar lights here': 'Tas pats įrenginys visiems tokiems šviestuvams čia',
+  'All lights of this kind in this room get this device: one switch turns them all on and they share one button.': 'Visi tokie šviestuvai šiame kambaryje gaus šį įrenginį: vienu jungikliu įsijungs visi ir turės vieną bendrą mygtuką.',
+  'All lights of this kind outside get this device: one switch turns them all on and they share one button.': 'Visi tokie šviestuvai lauke gaus šį įrenginį: vienu jungikliu įsijungs visi ir turės vieną bendrą mygtuką.',
+  'Choose the device first': 'Pirma pasirinkite įrenginį',
+  'Linked lights:': 'Susieta šviestuvų:',
+  'Wall height under the slope': 'Sienos aukštis po šlaitu',
   'Remove floor': 'Pašalinti aukštą',
   'Shared with:': 'Bendras su:',
   'No floors yet.': 'Aukštų dar nėra.',

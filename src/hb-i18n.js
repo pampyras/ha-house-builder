@@ -11,6 +11,17 @@ export const tr = (s) => (s && typeof s === 'object' ? s[lang] ?? s.en ?? Object
 
 // lietuvių kalba
 addLanguage('lt', {
+  'Remove floor': 'Pašalinti aukštą',
+  'Shared with:': 'Bendras su:',
+  'No floors yet.': 'Aukštų dar nėra.',
+  'Share a floor of another building (same floor tab)': 'Naudoti kito pastato aukštą (tas pats aukšto skirtukas)',
+  'Floors are set in each building: select a building on the plan or in the list below.': 'Aukštai nustatomi kiekvienam pastatui: pažymėkite pastatą plane arba sąraše žemiau.',
+  'Floors not used by any building': 'Aukštai, kurių nenaudoja joks pastatas',
+  'Floor removed:': 'Pašalintas aukštas:',
+  'Floors are stacked: enter the ground floor level and the height of each floor, the rest is calculated. Floors below the ground floor are basements.': 'Aukštai dedami vienas ant kito: nurodykite pirmo aukšto grindų aukštį ir kiekvieno aukšto aukštį, kita apskaičiuojama. Žemiau pirmo aukšto esantys aukštai – rūsiai.',
+  'Floor above ground': 'Grindys virš žemės',
+  'Floor level': 'Grindų lygis',
+  'Slab thickness': 'Perdangos storis',
   'To add a floor or a basement to a building (walls raised, rooms copied), select the building.': 'Norėdami pridėti aukštą ar rūsį pastatui (sienos paaukštinamos, kambariai nukopijuojami), pasirinkite pastatą.',
   'New floor copies': 'Naujas aukštas kopijuoja',
   'Nothing (empty floor)': 'Nieko (tuščias aukštas)',

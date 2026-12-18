@@ -107,7 +107,9 @@ Keturšlaitis stogas tiksliai prisitaiko prie iškilų formų. Ant L ar U formos
 
 ## Aukštai ir rūsys
 
-Pažymėk pastatą ir jo skiltyje *Aukštai* spausk **Pridėti aukštą viršuje** arba **Pridėti rūsį**. Sienos paaukštinamos (arba iškasamas rūsys), o naujas aukštas gauna savo skirtuką. **Naujas aukštas kopijuoja** nurodo, kurio aukšto kambariai, vidinės sienos, durys ir langai nukopijuojami: numatyta – pirmas aukštas, *Nieko* – tuščias aukštas. Baldai ir šviestuvai nekopijuojami. Pastatams su skirtinga aukštų forma viršuje pridedama nauja dalis. Aukštą pašalinsi apžvalgoje (*Aukštai*, šiukšliadėžės mygtukas). Vaizde skirtukai rodomi tik tiems aukštams, kuriuos naudoja pastatas, kambarys ar daiktas.
+Aukštai nustatomi kiekvienam pastatui: pažymėk pastatą ir atsidaryk jo skiltį *Aukštai*. Aukštai dedami vienas ant kito: nurodai tik pirmo aukšto **Grindys virš žemės**, kiekvieno aukšto **Aukštį** ir vieną **Perdangos storį**. Kitų aukštų grindų lygis apskaičiuojamas: aukštesni aukštai kyla nuo pirmo, rūsiai leidžiasi žemyn. Pastato rūsio gylis išeina iš žemiausio jo rūsio aukšto. Pasislinkus aukštui, kartu pasislenka jo langai, daiktai, pastato sienos ir laiptai. Keli pastatai gali turėti bendrą aukštą (tas pats aukšto skirtukas): lauko sienos įrankiu nubrėžtas naujas pastatas naudoja esamus aukštus, o *Naudoti kito pastato aukštą* jį prideda; forma parodo, kurie aukštai bendri.
+
+Pažymėk pastatą ir jo skiltyje *Aukštai* spausk **Pridėti aukštą viršuje** arba **Pridėti rūsį**. Sienos paaukštinamos (arba iškasamas rūsys), o naujas aukštas gauna savo skirtuką. **Naujas aukštas kopijuoja** nurodo, kurio aukšto kambariai, vidinės sienos, durys ir langai nukopijuojami: numatyta – pirmas aukštas, *Nieko* – tuščias aukštas. Baldai ir šviestuvai nekopijuojami. Pastatams su skirtinga aukštų forma viršuje pridedama nauja dalis. Aukštą pašalinsi jo ✕ mygtuku: sienos nusileidžia (arba aukštesni aukštai pasislenka žemyn), dingsta to aukšto langai; jei aukšto nenaudoja kiti pastatai, pašalinami ir jo kambariai bei daiktai. Vaizde skirtukai rodomi tik tiems aukštams, kuriuos naudoja pastatas, kambarys ar daiktas.
 
 ## Daiktai ir įrenginiai
 

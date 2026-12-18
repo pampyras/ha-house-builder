@@ -82,7 +82,9 @@ A hip roof fits convex shapes exactly. On L or U shapes, hip and gable roofs cov
 
 ## Floors and basement
 
-Select a building and use **Add floor above** or **Add basement** in its *Floors* section. The walls are raised (or the basement is dug) and the new floor gets its own tab. **New floor copies** chooses which floor's rooms, interior walls, doors and windows are copied; by default the ground floor, or *Nothing* for an empty floor. Furniture and lights are not copied. Buildings with a different shape per floor get a new part on top. Remove a floor in the overview (*Floors*, the bin button). The view shows tabs only for floors that some building, room or object uses.
+Floors are set per building: select a building and open its *Floors* section. Floors are stacked: you enter only the ground floor's **Floor above ground** and the **Height** of each floor, plus one **Slab thickness**. All other floor levels are calculated: upper floors go up from the ground floor, basements go down. A building's basement depth comes from its lowest basement floor. When a floor moves, its windows, objects, the building's walls and the stairs move along. Several buildings can share a floor (the same floor tab): a new building drawn with the exterior wall tool uses the existing floors, and *Share a floor of another building* adds one; the form shows which floors are shared.
+
+Select a building and use **Add floor above** or **Add basement** in its *Floors* section. The walls are raised (or the basement is dug) and the new floor gets its own tab. **New floor copies** chooses which floor's rooms, interior walls, doors and windows are copied; by default the ground floor, or *Nothing* for an empty floor. Furniture and lights are not copied. Buildings with a different shape per floor get a new part on top. Remove a floor with its ✕ button: the walls get lower (or upper floors move down) and the floor's windows go away; if no other building uses the floor, its rooms and objects are removed too. The view shows tabs only for floors that some building, room or object uses.
 
 ## Objects and devices
 

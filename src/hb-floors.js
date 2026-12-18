@@ -38,9 +38,9 @@ export function moveLevel(m, from, to) { for (const b of m.buildings) if (b.grou
 export function addFloor(m, b, { below = false, copyFrom = null, name = 'Floor', icon } = {}) {
   const parts = partsOf(m, b), ids = new Set(parts.flatMap((p) => p.levels || [])), r2 = (v) => Math.round(v * 100) / 100;
   const lv = m.levels.filter((l) => ids.has(l.id)).sort((p, q) => p.y - q.y), up = lv.filter((l) => l.y >= -0.5), under = lv.filter((l) => l.y < -0.5);
-  const gap = up.length > 1 ? Math.min(0.6, Math.max(0.15, up[1].y - up[0].y - up[0].h)) : 0.3, topPart = parts.reduce((a, p) => (p.h > a.h ? p : a), parts[0]);
+  const gap = slabOf(m), topPart = parts.reduce((a, p) => (p.h > a.h ? p : a), parts[0]);
   let y, h;
-  if (below) { h = 2.4; y = r2((under[0] ? under[0].y : 0) - h - gap); }
+  if (below) { h = 2.4; y = r2((under[0] || up[0] || { y: 0 }).y - h - gap); }
   else if (up.length) { const T = up[up.length - 1]; h = T.h; y = r2(T.y + T.h + gap); }
   else { h = 2.6; y = r2(Math.max(b.base || 0, b.plinth ?? 0.15)); }
   // aukštas tokiame aukštyje jau yra (kitas pastatas) – naudojamas tas pats
@@ -49,7 +49,7 @@ export function addFloor(m, b, { below = false, copyFrom = null, name = 'Floor',
   const extra = Math.min(1, Math.max(0.1, up.length ? topPart.h - (up[up.length - 1].y + up[up.length - 1].h) : 0.2));
   let owner = b;
   if (below) { owner = parts.find((p) => p.h < 0.05) || parts.reduce((a, p) => ((p.base || 0) < (a.base || 0) ? p : a), parts[0]);
-    owner.levels.push(L.id); owner.basement = r2(Math.max(owner.basement || 0, -y + 0.2)); }
+    owner.levels.push(L.id); syncBasement(m, owner, false); }
   else if (b.group && up.length) { // atskiros formos aukštai: nauja dalis ant viršutinės
     owner = { ...copy(topPart), id: uid('b'), name: `${b.groupName || b.name} · ${L.name}`, levels: [L.id], base: y, h: r2(y + h + extra), plinth: 0, basement: 0, openings: [] };
     topPart.roof = deckRoof(); topPart.h = y; m.buildings.splice(m.buildings.indexOf(topPart) + 1, 0, owner); }
@@ -70,4 +70,81 @@ export function copyFloor(m, parts, S, L, owner) {
   for (const o of (src.openings || []).filter((o) => o.type === 'window' && (o.sill ?? 1) + (o.h ?? 1.2) / 2 >= S.y - 0.1 && (o.sill ?? 1) + (o.h ?? 1.2) / 2 < top)) {
     const n = { ...copy(o), id: uid('o'), sill: Math.round(((o.sill ?? 1) + dy) * 100) / 100 }; if (o.room) { if (map[o.room]) n.room = map[o.room]; else delete n.room; }
     (owner.openings ||= []).push(n); }
+}
+
+/* ---- aukštai krūvoje: nurodomas tik pirmo aukšto grindų aukštis ir kiekvieno aukšto aukštis ----
+ * Aukštesnio aukšto grindys = žemesnio grindys + aukštis + perdangos storis; rūsys – žemyn nuo pirmo aukšto.
+ * Pastato rūsio gylis išeina iš žemiausio požeminio aukšto. */
+const rr = (v) => Math.round(v * 100) / 100;
+export const isUnder = (l) => l.y < -0.5;
+export function slabOf(m) {
+  if (m.slab != null) return m.slab;
+  const L = [...m.levels].sort((a, c) => a.y - c.y);
+  for (let i = 0; i + 1 < L.length; i++) { const g = L[i + 1].y - L[i].y - L[i].h; if (g > 0.05 && g < 1) return rr(g); }
+  return 0.25;
+}
+// pirmas (antžeminis) aukštas, nuo kurio skaičiuojami kiti
+export const groundOf = (m) => { const L = [...m.levels].sort((a, c) => a.y - c.y); return L.find((l) => !isUnder(l)) || L[L.length - 1]; };
+// rūsio gylis pagal aukštus; force – jei pastatas požeminių aukštų nebeturi, rūsys panaikinamas
+export function syncBasement(m, b, force) {
+  if (!b.levels?.length) return;
+  const u = m.levels.filter((l) => b.levels.includes(l.id) && isUnder(l));
+  if (u.length) b.basement = rr(-Math.min(...u.map((l) => l.y)) + 0.2); else if (force && !(b.group && b.h < 0.05)) b.basement = 0;
+}
+// pastatų „vienetai“: paprastas pastatas arba visos vienos grupės dalys
+export const unitsOf = (m) => { const seen = new Set(), U = []; for (const b of m.buildings) { const k = b.group || b.id; if (seen.has(k)) continue; seen.add(k); U.push(partsOf(m, b)); } return U; };
+export const unitLevels = (m, parts) => { const ids = new Set(parts.flatMap((p) => p.levels || [])); return m.levels.filter((l) => ids.has(l.id)); };
+// before – aukštų grindų aukščiai prieš pakeitimą (Map id → y); first – pakeisto aukšto id (jo pastatas skaičiuojamas pirmas).
+// Kiekvieno pastato aukštai sukraunami nuo jo pirmo aukšto; aukštas, kurį naudoja keli pastatai, lieka toks, kokį apskaičiavo pirmasis.
+// Viskas, kas priklauso pasislinkusiam aukštui, pasislenka kartu.
+export function restack(m, before, first) {
+  const s = slabOf(m); m.slab = s;
+  const oy = (l) => before.get(l.id) ?? l.y, fixed = new Set(), units = unitsOf(m);
+  units.sort((a, c) => +unitLevels(m, c).some((l) => l.id === first) - +unitLevels(m, a).some((l) => l.id === first));
+  for (const U of units) {
+    const L = unitLevels(m, U).sort((a, c) => oy(a) - oy(c)); if (!L.length) continue;
+    let gi = L.findIndex((l) => oy(l) >= -0.5); if (gi < 0) gi = L.length - 1; fixed.add(L[gi].id);
+    for (let i = gi + 1; i < L.length; i++) if (!fixed.has(L[i].id)) { L[i].y = rr(L[i - 1].y + L[i - 1].h + s); fixed.add(L[i].id); }
+    for (let i = gi - 1; i >= 0; i--) if (!fixed.has(L[i].id)) { L[i].y = rr(L[i + 1].y - s - L[i].h); fixed.add(L[i].id); }
+  }
+  m.levels.sort((a, c) => a.y - c.y);
+  const dyOf = (l) => (l ? l.y - oy(l) : 0), byId = (id) => m.levels.find((l) => l.id === id);
+  for (const o of m.objects) { const k = byId(o.level); if (!k) continue;
+    const U = units.find((u) => unitLevels(m, u).includes(k)), up = U && unitLevels(m, U).filter((l) => oy(l) > oy(k) + 0.5).sort((a, c) => oy(a) - oy(c))[0];
+    if (o.y != null && dyOf(k)) o.y = rr(o.y + dyOf(k));
+    if (/^stairs/.test(o.type) && o.p?.h && up && Math.abs(o.p.h - (oy(up) - oy(k))) < 0.06) o.p.h = rr(up.y - k.y); }
+  for (const U of units) {
+    const L = unitLevels(m, U).sort((a, c) => oy(a) - oy(c)); if (!L.length) continue;
+    const idx = (y) => { let k = null; for (const l of L) if (y >= oy(l) - 0.05) k = l; return k; }, at = (y) => L.find((l) => Math.abs(oy(l) - y) < 0.01);
+    for (const b of U) {
+      for (const o of b.openings || []) { const k = idx((o.sill ?? 1) + (o.h ?? 1.2) / 2); if (k && dyOf(k)) o.sill = rr((o.sill ?? 1) + dyOf(k)); }
+      if (b.base) { const k = at(b.base); if (k) b.base = k.y; }
+      if (b.h > 0.05) { const k = at(b.h); if (k && b.roof?.type === 'deck') b.h = k.y; // dalis baigiasi ties kito aukšto grindimis
+        else { const own = L.filter((l) => b.levels.includes(l.id) && oy(l) < b.h - 0.01), top = own[own.length - 1]; if (top && dyOf(top)) b.h = rr(b.h + dyOf(top)); } }
+      syncBasement(m, b, false);
+    }
+  }
+}
+// aukštas pašalinamas iš pastato; jei jo nenaudoja kiti pastatai – ištrinamas su kambariais, sienomis, durimis ir daiktais
+export function removeFloor(m, b, id) {
+  const parts = partsOf(m, b), L = m.levels.find((l) => l.id === id); if (!L) return;
+  const before = new Map(m.levels.map((l) => [l.id, l.y])), s = slabOf(m), others = m.buildings.some((x) => !parts.includes(x) && x.levels?.includes(id));
+  const own = unitLevels(m, parts).filter((l) => !isUnder(l)).sort((a, c) => a.y - c.y), isTop = own[own.length - 1] === L && own.length > 1;
+  const part = parts.find((p) => p.levels?.includes(id));
+  { const lo = L.y - 0.05, hi = L.y + L.h + s; for (const p of parts) p.openings = (p.openings || []).filter((o) => { const c = (o.sill ?? 1) + (o.h ?? 1.2) / 2; return c < lo || c >= hi; }); } // to aukšto langai
+  if (b.group && part && part.levels.length === 1) { // atskira dalis – išimama
+    const rest = parts.filter((p) => p !== part);
+    if (part.roof?.type !== 'deck' && part.h > 0.05) { const below = rest.filter((p) => p.h > 0.05).sort((a, c) => c.h - a.h)[0]; if (below) { below.roof = copy(part.roof); below.h = rr(below.h + Math.max(0.1, part.h - L.y - L.h)); } }
+    const nx = unitLevels(m, parts).filter((l) => l.y > L.y + 0.5).sort((a, c) => a.y - c.y)[0];
+    for (const p of rest) if (p.roof?.type === 'deck' && Math.abs(p.h - L.y) < 0.01 && nx) p.h = nx.y;
+    m.buildings.splice(m.buildings.indexOf(part), 1);
+    for (const r of m.rooms) if (r.building === part.id) r.building = rest[0]?.id;
+  } else {
+    for (const p of parts) p.levels = (p.levels || []).filter((x) => x !== id);
+    if (isTop) { const h = part && part.h > 0.05 ? part : b; h.h = rr(Math.max(own[0].y + 1, h.h - L.h - s)); } // viršutinis – sienos nusileidžia; vidurinis – nusileidžia aukštesni aukštai
+  }
+  if (!others) { for (const k of ['rooms', 'walls', 'doors', 'objects']) m[k] = m[k].filter((x) => x.level !== id); m.levels.splice(m.levels.indexOf(L), 1); }
+  for (const p of partsOf(m, m.buildings.find((x) => parts.includes(x)) || b)) syncBasement(m, p, true);
+  // aukštesni aukštai nusileidžia
+  restack(m, before, own.find((l) => l !== L)?.id);
 }

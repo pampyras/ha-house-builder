@@ -25,6 +25,8 @@ export function normalize(m) {
   for (const k of ['buildings', 'surfaces', 'fences', 'objects', 'rooms', 'materials', 'doors', 'walls']) m[k] ||= [];
   m.buildings = m.buildings.map((b) => ({ ...BUILDING_DEFAULTS, ...b, roof: { ...roofDefaults, ...(b.roof || {}), features: [...(b.roof?.features || [])] },
     openings: [...(b.openings || [])], skip: [...(b.skip || [])], levels: [...(b.levels || [])], ...(b.pts?.length >= 3 ? { pts: orient(b.pts), auto: false } : {}) }));
+  // rūsio gylis – pagal žemiausią požeminį pastato aukštą
+  for (const b of m.buildings) { const u = (m.levels || []).filter((l) => b.levels.includes(l.id) && l.y < -0.5); if (u.length) b.basement = Math.round((-Math.min(...u.map((l) => l.y)) + 0.2) * 100) / 100; }
   m.walls = m.walls.filter((w) => w.pts?.length >= 2).map((w) => ({ level: null, t: 0.12, ...w }));
   m.surfaces = m.surfaces.map((s) => ({ mat: 'paver', h: 0, ...s }));
   m.fences = m.fences.map((f) => ({ type: 'slat', gates: [], ...f }));

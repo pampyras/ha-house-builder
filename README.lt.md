@@ -205,3 +205,7 @@ Parinktys: `--dry` tik parodo, kas būtų daroma; `--no-push` viską padaro loka
   - stogas paslepiamas aukšto rodinyje.
 - **0.2.0**: pastato dydis pagal kambarius, bendros sienos (tempiant juda abu kambariai), vidinės sienos.
 - **0.1.0**: pirmoji versija. Redaktorius, katalogas, pastatai, stogai, dangos, tvoros, objektai.
+
+## Licencija
+
+Nemokamai naudoti asmeniniais, mėgėjiškais, mokymosi ir kitais nekomerciniais tikslais pagal [PolyForm Noncommercial License 1.0.0](LICENSE). Komerciniam naudojimui reikia atskiro autoriaus leidimo. Kartu esanti three.js biblioteka lieka su savo MIT licencija ([three/LICENSE](three/LICENSE)).

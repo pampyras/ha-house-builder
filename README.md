@@ -167,3 +167,7 @@ Model files: `scripts/test_storage.py` tests the integration's file storage (nee
 `npm run release -- minor` (or `patch`, `major`, or an exact version such as `0.6.0`) does everything: it raises the version in `package.json`, builds (the card is copied into `custom_components/house_builder/frontend/` and the integration gets the same version), commits all changes, creates the tag `vX.Y.Z` and pushes `main` and the tag to GitHub. GitHub Actions then creates the release with the card file attached, and HACS shows it as a new version instead of a commit id.
 
 Options: `--dry` only shows what would happen, `--no-push` does everything locally, `-m "text"` adds a line to the commit message. The script stops if you are not on `main`, if GitHub has commits you do not have, or if the tag already exists.
+
+## License
+
+Free for personal, hobby, educational and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use is not allowed without a separate permission from the author. The bundled three.js keeps its MIT license ([three/LICENSE](three/LICENSE)).

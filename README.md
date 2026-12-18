@@ -156,6 +156,9 @@ npm run dev          # http://localhost:8765 – preview with a mock hass, reloa
                      # http://localhost:8765/?lang=en – in English
                      # ?weather=snowy, ?weather=pouring, ?el=-10 (night)
 npm run build        # src + three → dist/house-builder-card.js
+npm run check        # Lithuanian translations + code format (Prettier)
+npm run format       # format the code
+npm test             # browser tests (tests/README.md); npm test -- floors runs some of them
 ```
 
 To try it in a real Home Assistant without installing, start the server with your HA address and temporarily add the resource `http://localhost:8765/house-builder-card.js` (JavaScript module). This works only in a browser on the same computer. Disable the card's other resource meanwhile.
@@ -165,6 +168,8 @@ $env:HA_URL = "http://homeassistant.local:8123"; npm run dev
 ```
 
 UI text is written in English in the code. Other languages are dictionaries in `src/hb-i18n.js` keyed by the English text (Lithuanian is there now). To add a language, add a dictionary there with `addLanguage('de', { 'Edit house': 'Haus bearbeiten', … })`; missing entries show in English. The card picks the dictionary from the HA language or `language:`.
+
+Code map: the card is split into `src/card/` (labels, panel, editor parts); `CLAUDE.md` describes the structure and rules for changes.
 
 Model files: `scripts/test_storage.py` tests the integration's file storage (needs only PyYAML). In development (`npm run dev`) the integration and the dashboard configuration are imitated in the browser: `?file=house` opens a model file, `?nointegration` shows the card without the integration.
 

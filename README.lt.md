@@ -8,13 +8,14 @@
 
 | Aplankas | Turinys |
 |---|---|
-| `src/` | Originalus kodas, jį redaguoti |
+| `src/` | Originalus kodas, jį redaguoti; kortelė išskaidyta į `src/card/` (žymos, skydelis, redaktoriaus dalys), sandara aprašyta `CLAUDE.md` |
 | `dist/` | Sugeneruotas `house-builder-card.js`, kurį įdiegia HACS (`npm run build`) |
 | `three/` | three.js r170 (MIT): `three.module.min.js`, `OrbitControls.js`, `CSS2DRenderer.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` |
 | `examples/` | Plėtinio pavyzdys (savi objektai ir medžiagos) |
 | `custom_components/house_builder/` | Integracija: modelių failai ir ta pati kortelė |
 | `dev/` | Vietinė peržiūra su netikru `hass` objektu |
-| `scripts/` | Kūrimo serveris ir surinkimas (esbuild) |
+| `scripts/` | Kūrimo serveris ir surinkimas (esbuild), vertimų patikra, išleidimas |
+| `tests/` | Naršyklės testai (`npm test`) |
 
 Failai `src/`:
 - `house-builder-card.js`: kortelė, peržiūra, kambarių skydelis, redaktorius.
@@ -184,6 +185,9 @@ npm run dev          # http://localhost:8765 – peržiūra su netikru hass, per
                      # ?weather=snowy, ?weather=pouring, ?el=-10 (naktis)
                      # ?local – tavo modelis ir įrenginiai iš dev/local/ (į Git nepatenka)
 npm run build        # src + three → dist/house-builder-card.js
+npm run check        # lietuviški vertimai + kodo formatas (Prettier)
+npm run format       # sutvarko kodo formatą
+npm test             # naršyklės testai (tests/README.md); npm test -- floors paleidžia dalį
 ```
 
 Išbandyti tikrame Home Assistant be įdiegimo: paleisk serverį nurodęs HA adresą ir laikinai pridėk resursą `http://localhost:8765/house-builder-card.js` (JavaScript modulis). Veikia tik naršyklėje tame pačiame kompiuteryje. Kitą šios kortelės resursą tuo metu išjunk.

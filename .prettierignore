@@ -1,0 +1,5 @@
+three/
+dist/
+custom_components/
+node_modules/
+dev/local/

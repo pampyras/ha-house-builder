@@ -22,7 +22,16 @@ const options = {
 
 if (serve) {
   // Rezultatas laikomas atmintyje ir pateikiamas kaip /house-builder-card.js; dist/ neliečiamas.
-  const ctx = await esbuild.context({ ...options, entryPoints: [{ in: 'src/house-builder-card.js', out: 'house-builder-card' }, { in: 'dev/icons.mjs', out: 'ha-icon' }], outdir: 'dev', write: false, sourcemap: 'inline' });
+  const ctx = await esbuild.context({
+    ...options,
+    entryPoints: [
+      { in: 'src/house-builder-card.js', out: 'house-builder-card' },
+      { in: 'dev/icons.mjs', out: 'ha-icon' },
+    ],
+    outdir: 'dev',
+    write: false,
+    sourcemap: 'inline',
+  });
   await ctx.watch();
   await ctx.serve({
     servedir: 'dev',
@@ -33,7 +42,14 @@ if (serve) {
 } else {
   await esbuild.build({ ...options, outdir: 'dist', minify: true });
   // the House Builder integration serves the same card file; its version follows package.json
-  copyFileSync(new URL('../dist/house-builder-card.js', import.meta.url), new URL('../custom_components/house_builder/frontend/house-builder-card.js', import.meta.url));
-  const mf = new URL('../custom_components/house_builder/manifest.json', import.meta.url), man = JSON.parse(readFileSync(mf, 'utf8'));
-  if (man.version !== version) { man.version = version; writeFileSync(mf, JSON.stringify(man, null, 2) + '\n'); }
+  copyFileSync(
+    new URL('../dist/house-builder-card.js', import.meta.url),
+    new URL('../custom_components/house_builder/frontend/house-builder-card.js', import.meta.url),
+  );
+  const mf = new URL('../custom_components/house_builder/manifest.json', import.meta.url),
+    man = JSON.parse(readFileSync(mf, 'utf8'));
+  if (man.version !== version) {
+    man.version = version;
+    writeFileSync(mf, JSON.stringify(man, null, 2) + '\n');
+  }
 }

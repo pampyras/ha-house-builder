@@ -80,6 +80,10 @@ To add a part to an existing building, start an exterior wall on one of its wall
 
 A hip roof fits convex shapes exactly. On L or U shapes, hip and gable roofs cover the surrounding rectangle and are cut to the outline; a flat roof is the simplest choice there.
 
+## Floors and basement
+
+Select a building and use **Add floor above** or **Add basement** in its *Floors* section. The walls are raised (or the basement is dug) and the new floor gets its own tab. **New floor copies** chooses which floor's rooms, interior walls, doors and windows are copied; by default the ground floor, or *Nothing* for an empty floor. Furniture and lights are not copied. Buildings with a different shape per floor get a new part on top. Remove a floor in the overview (*Floors*, the bin button). The view shows tabs only for floors that some building, room or object uses.
+
 ## Objects and devices
 
 **Lights**: every light with a `light.*` or `switch.*` entity gets a round button in the view (indoor ones on their floor, outdoor ones in the yard view). Tap to switch it on or off; hold it for brightness, colour temperature, colour and effects. The same controls are shown in room panels for lights that are on.
@@ -91,11 +95,12 @@ Any object (sofa, tree, car…) can have a **main device** and a list of **other
 - **Show only when**: an object can be shown only while an entity has a given state, e.g. a car while `device_tracker.car` is `home`. The state may be a list (`home, on`), a number comparison (`>20`, `<5`) or empty (shown while the entity is on / home / open). You can also hide the object for that state instead. The editor always shows every object.
 - **Car**: choose the colour and paint (metallic, gloss, matte). For a realistic car with textures use a 3D model.
 - **Your own 3D models**: a **Car** can use a real car model, and **Own 3D model (GLB)** places any `.glb` / `.gltf` file (furniture, a boat, a trampoline…). Put the file into `/config/www/models/` and enter `/local/models/my-car.glb` as the address. The model is scaled so its longest side matches **Model size**, stands on the ground and keeps the orientation from the file; use **Turn the model** if it faces the wrong way. For a car, a model facing +z (the glTF convention) points the same way as the built-in car. Free models: e.g. Poly Pizza, Sketchfab (*Download → glTF binary*); check the licence. Draco-compressed models are not supported; keep files small (a few MB), the whole file is downloaded by every browser that shows the card. If the file cannot be loaded, the built-in shape is shown and the editor shows the error.
+- **Info card** (in markers): a card that stays in the 3D view and shows the name and current state of the chosen entities (temperatures, lights, doors…). Inside a room it is shown on that floor, outside in the yard view. Click it for the controls.
 - **U-shaped stairs**: two flights with a landing. The opening in the floor above is cut automatically when the height matches that floor.
 
 ## Trying the weather effects
 
-- In the editor: select nothing, then in the site settings set **Weather effects** to *Always rain*, *Always snow*, *Always thunderstorm* or *Always fog*. Save, or press Cancel to return to the weather.
+- In the editor: click an empty place (nothing selected), then in the *Site* section of the right panel set **Weather effects** to *Always rain*, *Always snow*, *Always thunderstorm* or *Always fog*. Save, or press Cancel to return to the weather.
 - In the card: `effects: snow` (or `rain`, `storm`, `fog`).
 - With the real weather: in HA *Developer tools → States* temporarily set your `weather.*` entity to `snowy`, `pouring`, `lightning-rainy` or `fog`. The integration overwrites it at its next update.
 - In development: `http://localhost:8765/?weather=snowy` (`rainy`, `pouring`, `lightning-rainy`, `hail`, `fog`).
@@ -159,6 +164,6 @@ Model files: `scripts/test_storage.py` tests the integration's file storage (nee
 
 ### Release
 
-1. Change the version: `npm version 0.4.1 --no-git-tag-version`.
-2. Run `npm run build` (it also copies the card into `custom_components/house_builder/frontend/` and sets the integration's version) and push the changes, including `dist/` and `custom_components/`, to `main`.
-3. `git tag v0.4.1`, then `git push origin v0.4.1`. GitHub Actions creates the release and HACS shows the update.
+`npm run release -- minor` (or `patch`, `major`, or an exact version such as `0.6.0`) does everything: it raises the version in `package.json`, builds (the card is copied into `custom_components/house_builder/frontend/` and the integration gets the same version), commits all changes, creates the tag `vX.Y.Z` and pushes `main` and the tag to GitHub. GitHub Actions then creates the release with the card file attached, and HACS shows it as a new version instead of a commit id.
+
+Options: `--dry` only shows what would happen, `--no-push` does everything locally, `-m "text"` adds a line to the commit message. The script stops if you are not on `main`, if GitHub has commits you do not have, or if the tag already exists.

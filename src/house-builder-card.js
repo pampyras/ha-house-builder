@@ -49,6 +49,7 @@ button{font-family:inherit}
 .tab{border:0;background:transparent;color:#b5c3df;font-size:13px;font-weight:500;padding:9px 13px;border-radius:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .tab ha-icon{--mdc-icon-size:17px}.tab:hover{color:#fff;background:rgba(255,255,255,.08)}
 .tab.on{background:linear-gradient(135deg,#ffc16e,#ff8a3d);color:#2a1606;box-shadow:0 4px 18px rgba(255,150,60,.38)}
+.room.info{text-align:left;min-width:130px;max-width:240px;white-space:normal}.room.info b{justify-content:flex-start}.info .rows{display:grid;gap:2px;margin-top:4px}.info .r{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;white-space:nowrap}.info .r span{color:#9fb0cf;overflow:hidden;text-overflow:ellipsis}.info .r i{font-style:normal;font-weight:600;color:#fff}.info .r.on i{color:#4ff0c0}.info .m:empty{display:none}
 .room{pointer-events:auto;cursor:pointer;padding:6px 11px;border-radius:12px;background:rgba(9,14,28,.78);border:1px solid rgba(160,190,255,.22);backdrop-filter:blur(8px);font-size:12px;white-space:nowrap;text-align:center;position:relative;color:#e6eefc;transition:border-color .25s,box-shadow .25s,transform .2s}
 .room:hover{transform:translateY(-2px);border-color:rgba(160,190,255,.55)}
 .room b{font-weight:600;font-size:12.5px;color:#fff;display:flex;align-items:center;gap:5px;justify-content:center}.room b ha-icon{--mdc-icon-size:15px;color:#9fb6ff}
@@ -272,7 +273,7 @@ class HouseBuilderCard extends HTMLElement {
     // labels: rooms + markers
     this._rooms = res.rooms.map((rm) => ({ ...rm, chip: this._chip(rm.def.name, rm.def.icon, () => this._openPanel({ kind: 'room', id: rm.def.id }), rm.center, res.levelGroups[rm.def.level]) }));
     this._lightBtns = this._config.light_icons === false ? [] : this._model.objects.filter((o) => /^(light|switch)\./.test(o.entity || '') && this._L.cat.HB.objects.get(o.type)?.light && res.objects[o.id]).map((o) => this._lightBtn(o, res.objects[o.id]));
-    this._markers = res.markers.map((mk) => ({ ...mk, chip: this._chip((mk.obj.p?.title || mk.obj.chip ? mk.p.title : tr('Marker')), mk.p.icon, () => this._openPanel({ kind: 'object', id: mk.obj.id }), mk.pos) }));
+    this._markers = res.markers.map((mk) => ({ ...mk, chip: mk.info ? this._infoCard(mk) : this._chip((mk.obj.p?.title || mk.obj.chip ? mk.p.title : tr('Marker')), mk.p.icon, () => this._openPanel({ kind: 'object', id: mk.obj.id }), mk.pos) }));
     this._emitKey = null; this._envKey = null;
     this._applyMode();
     if (this._ready) this._sync();
@@ -302,6 +303,17 @@ class HouseBuilderCard extends HTMLElement {
     const obj = new this._L.CSS2DObject(el); obj.position.set(o.x, Math.min(isFinite(bb.max.y) ? bb.max.y : y, y) + 0.3, o.z); this._res.root.add(obj); this._labels.push(obj); el._obj = obj;
     return { o, el, obj, level: rec.inside ? this._B.roomAt(o)?.level || o.level || null : null };
   }
+  // informacinė kortelė 3D vaizde: pavadinimas ir pasirinktų įrenginių būsenos
+  _infoCard(mk) {
+    const el = this._chip(tr(mk.p.title || 'Info'), mk.p.icon || 'mdi:information-outline', () => this._openPanel({ kind: 'object', id: mk.obj.id }), mk.pos);
+    el.classList.add('info'); el.insertAdjacentHTML('beforeend', '<div class="rows"></div>'); return el;
+  }
+  _infoRows(mk) {
+    const R = mk.chip.querySelector('.rows'), h = (mk.p.items || []).filter((x) => x.entity).map((x) => { const s = this._st(x.entity);
+      const v = !s ? '—' : this._hass.formatEntityState?.(s) ?? `${s.state} ${s.attributes.unit_of_measurement || ''}`.trim(), n = x.name || s?.attributes.friendly_name || x.entity;
+      return `<div class="r ${s && this._isOn(x.entity) ? 'on' : ''}"><span>${esc(n)}</span><i>${esc(v)}</i></div>`; }).join('');
+    if (R.innerHTML !== h) R.innerHTML = h;
+  }
   _chip(name, icon, onClick, pos, parent) {
     const el = document.createElement('div'); el.className = 'room';
     el.innerHTML = `<b>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ''}${esc(name)}</b><div class="m"></div>`;
@@ -311,9 +323,12 @@ class HouseBuilderCard extends HTMLElement {
 
   _buildTabs() {
     const T = this.$('.tabs'); if (!T) return;
-    const lv = [{ id: 'yard', name: tr('Yard'), icon: 'mdi:pine-tree' }, ...this._model.levels];
+    const m = this._model, used = new Set([...m.buildings.flatMap((b) => b.levels || []), ...m.rooms.map((r) => r.level), ...m.walls.map((w) => w.level), ...m.objects.map((o) => o.level)]);
+    const lv = [{ id: 'yard', name: tr('Yard'), icon: 'mdi:pine-tree' }, ...m.levels.filter((l) => used.has(l.id))];
+    T.style.display = lv.length > 1 ? '' : 'none';
     T.innerHTML = lv.map((l) => `<button class="tab" data-f="${esc(l.id)}"><ha-icon icon="${esc(l.icon || 'mdi:home-floor-1')}"></ha-icon><span>${esc(l.name)}</span></button>`).join('');
     T.onclick = (e) => { const b = e.target.closest('.tab'); if (b) this._focus(b.dataset.f); };
+    if (this._mode && !this._ed && this._res && !lv.some((l) => l.id === this._mode)) this._focus('yard', true);
     this._markTabs();
   }
   _markTabs() { this.$('.tabs')?.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.f === this._mode)); }
@@ -506,7 +521,7 @@ class HouseBuilderCard extends HTMLElement {
       r.plT = sh ? 7 + 9 * r.onFrac : 0;
       if (r.pl.castShadow !== sh) r.pl.castShadow = sh;
     }
-    for (const mk of this._markers || []) {
+    for (const mk of this._markers || []) { if (mk.info) { this._infoRows(mk); continue; }
       const p = mk.p, lights = (p.lights || []).filter((x) => x.entity), on = lights.filter((x) => this._isOn(x.entity)).length;
       mk.motion = this._isOn(p.motion);
       const lock = (p.items || []).find((x) => x.entity?.startsWith('lock.'));
@@ -1125,7 +1140,7 @@ class HouseBuilderCard extends HTMLElement {
       <button class="btn" data-a="sel-site" style="margin-top:6px"><ha-icon icon="mdi:vector-polygon"></ha-icon>${tr('Edit site boundary')}</button>`;
     h += `<label>${tr('Weather effects')}</label><select data-p="site.fx">${[['auto', tr('Follow HA weather')], ['off', tr('Do not show')], ['rain', tr('Always rain')], ['snow', tr('Always snow')], ['storm', tr('Always thunderstorm')], ['fog', tr('Always fog')]].map(([k, n]) => `<option value="${k}" ${(m.site.fx || 'auto') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
     h += `<h4>${tr('Floors')}</h4>${m.levels.map((l, i) => `<div class="g3" style="grid-template-columns:1.4fr 1fr 1fr 26px;align-items:end"><div><label>${tr('Name')}</label><input data-p="levels.${i}.name" value="${esc(l.name)}"></div><div><label>${tr('Floor height')}</label><input type="number" step="0.05" data-p="levels.${i}.y" data-t="n" value="${l.y}"></div><div><label>${tr('Cut above floor')}</label><input type="number" step="0.05" data-p="levels.${i}.h" data-t="n" value="${l.h}"></div><button class="btn sq danger" data-a="del-level" data-i="${i}" title="${tr('Remove')}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join('')}
-      <button class="btn" data-a="add-level" style="margin-top:6px"><ha-icon icon="mdi:plus"></ha-icon>${tr('Add floor')}</button>`;
+      <button class="btn" data-a="add-level" style="margin-top:6px"><ha-icon icon="mdi:plus"></ha-icon>${tr('Add floor')}</button><div class="muted" style="margin-top:4px">${tr('To add a floor or a basement to a building (walls raised, rooms copied), select the building.')}</div>`;
     h += `<h4>${tr('Buildings')}</h4><div class="ed-list">${m.buildings.map((x) => item('building', x, 'mdi:home-outline', `${r2(x.w)}×${r2(x.d)}`)).join('') || `<div class="muted">${tr('None – use the Building or Wall tool.')}</div>`}</div>`;
     h += `<h4>${tr('Surfaces')}</h4><div class="ed-list">${m.surfaces.map((x) => item('surface', x, 'mdi:texture-box', `${r2(polyArea(x.pts))} m²`)).join('')}</div>`;
     h += `<h4>${tr('Fences')}</h4><div class="ed-list">${m.fences.map((x) => item('fence', x, 'mdi:fence', (x.gates || []).length ? tr('with gate') : '')).join('')}</div>`;
@@ -1187,7 +1202,11 @@ class HouseBuilderCard extends HTMLElement {
       h += `<button class="btn" data-a="add-part" style="margin-top:6px"><ha-icon icon="mdi:vector-polyline-plus"></ha-icon>${tr('Add a part')}</button><div class="muted" style="margin-top:4px">${tr('Start on a wall of the building, draw the new part and return to a wall – it is joined on. A line inside the building cuts a part out.')}</div>`;
       if (!b.pts) h += `<div class="chk" style="margin-top:10px"><label><input type="checkbox" data-a="bauto" ${b.auto ? 'checked' : ''}>${tr('Size follows rooms')}</label></div>${b.auto ? `<div class="muted">${tr('The outline follows the building\'s rooms. Change it by dragging room walls. Rooms:')} ${this._ed.model.rooms.filter((r) => r.building === b.id).length}</div>` : ''}`;
       h += `<label>${tr('Walls left out (adjoins another building)')}</label><div class="chk">${sides.map(([k, n]) => `<label><input type="checkbox" data-a="skip" data-v="${k}" ${b.skip?.includes(k) ? 'checked' : ''}>${n}</label>`).join('')}</div>`;
-      h += `<label>${tr('Floors in this building (slabs, cut-away)')}</label><div class="chk">${m.levels.map((l) => `<label><input type="checkbox" data-a="blevel" data-v="${esc(l.id)}" ${b.levels?.includes(l.id) ? 'checked' : ''}>${esc(l.name)}</label>`).join('')}</div>`;
+      { const own = new Set(this._L.bld.partsOf(m, b).flatMap((p) => p.levels || [])), mine = m.levels.filter((l) => own.has(l.id)), def = mine.find((l) => l.y >= -0.5)?.id || '';
+        h += `<h4>${tr('Floors')}</h4><label>${tr('Floors in this building (slabs, cut-away)')}</label><div class="chk">${m.levels.map((l) => `<label><input type="checkbox" data-a="blevel" data-v="${esc(l.id)}" ${b.levels?.includes(l.id) ? 'checked' : ''}>${esc(l.name)}</label>`).join('')}</div>`;
+        h += `<label>${tr('New floor copies')}</label><select data-a="fcopy"><option value="">${tr('Nothing (empty floor)')}</option>${mine.map((l) => `<option value="${esc(l.id)}" ${l.id === def ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>`
+          + `<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-a="floor-up"><ha-icon icon="mdi:home-plus-outline"></ha-icon>${tr('Add floor above')}</button><button class="btn" data-a="floor-down"><ha-icon icon="mdi:home-floor-negative-1"></ha-icon>${tr('Add basement')}</button></div>`
+          + `<div class="muted" style="margin-top:4px">${tr('Rooms, interior walls, doors and windows of the chosen floor are copied. Furniture and lights are not. The basement is added empty unless a floor is chosen and you confirm.')}</div>`; }
       h += `<h4>${tr('Roof')}</h4><div class="g2">${sel('roof.type', tr('Type'), R.type, [['gable', tr('Gable')], ['hip', tr('Hip')], ['shed', tr('Shed')], ['flat', tr('Flat')], ['deck', tr('Slab / terrace')], ['none', tr('No roof')]])}`;
       if (R.type === 'gable') h += sel('roof.dir', tr('Ridge along'), R.dir, [['x', tr('Length (x)')], ['z', tr('Depth (z)')]]);
       if (R.type === 'shed') h += sel('roof.low', tr('Low side'), R.low, low);
@@ -1266,6 +1285,7 @@ class HouseBuilderCard extends HTMLElement {
     const t = e.target, E = this._ed, p = t.dataset.p;
     if (t.dataset.a === 'skip' || t.dataset.a === 'blevel') { const el = this._edGet(E.sel), arr = t.dataset.a === 'skip' ? (el.skip ||= []) : (el.levels ||= []), v = t.dataset.v;
       if (t.checked && !arr.includes(v)) arr.push(v); if (!t.checked) arr.splice(arr.indexOf(v), 1); return this._edCommit('chk'); }
+    if (t.dataset.a === 'fcopy') return;
     if (t.dataset.a === 'mfile') { let v = t.value;
       if (v === '__new') { const n = prompt(tr('File name (letters, digits, - and _):'), 'house'); v = n ? n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '').slice(0, 64) : E.file; }
       E.file = v || ''; return this._edSide(); }
@@ -1293,7 +1313,7 @@ class HouseBuilderCard extends HTMLElement {
     const E = this._ed, m = E.model, el = this._edGet(E.sel), HB = this._L.cat.HB;
     if (t.dataset.obj) { E.tool = 'object'; E.objType = t.dataset.obj; this._edTop(); this._edSide('catalog'); this._edRender(); return; }
     if (t.dataset.sel) return this._edSelect(t.dataset.sel, t.dataset.id);
-    const a = t.dataset.a; if (['skip', 'blevel', 'auto', 'bauto', 'ochip', 'mfile'].includes(a)) return;
+    const a = t.dataset.a; if (['skip', 'blevel', 'auto', 'bauto', 'ochip', 'mfile', 'fcopy'].includes(a)) return;
     if (a === 'desel') return this._edSelect(null);
     if (a === 'del') return this._edDelete(); if (a === 'dup') return this._edDuplicate();
     if (a === 'sel-site') return this._edSelect('site', 'site');
@@ -1301,6 +1321,10 @@ class HouseBuilderCard extends HTMLElement {
     if (a === 'del-level') { const l = m.levels[+t.dataset.i]; if (m.rooms.some((r) => r.level === l.id) && !confirm(tr('This floor has rooms – they will be removed too. Continue?'))) return;
       for (const k of ['rooms', 'walls', 'doors']) m[k] = m[k].filter((r) => r.level !== l.id);
       for (const b of m.buildings) b.levels = (b.levels || []).filter((x) => x !== l.id); m.buildings = m.buildings.filter((b) => !b.group || b.levels.length); m.levels.splice(+t.dataset.i, 1); this._edTop(); return this._edCommit('lvl'); }
+    if (a === 'floor-up' || a === 'floor-down') { const below = a === 'floor-down', B = this._L.bld, own = new Set(B.partsOf(m, el).flatMap((p) => p.levels || [])), cnt = m.levels.filter((l) => own.has(l.id) && (below ? l.y < -0.5 : l.y >= -0.5)).length;
+      let src = this._edEls.side.querySelector('[data-a=fcopy]')?.value || null; if (below && src && !confirm(tr('Copy the chosen floor into the basement too?'))) src = null;
+      const n = cnt + 1, L = B.addFloor(m, el, { below, copyFrom: src, name: below ? (cnt ? `${tr('Basement')} ${n}` : tr('Basement')) : tr('Floor {n}').replace('{n}', m.levels.filter((l) => own.has(l.id) && l.y >= -0.5).length + 1), icon: below ? 'mdi:home-floor-negative-1' : n <= 3 ? `mdi:home-floor-${n}` : 'mdi:home-floor-a' });
+      E.level = L.id; this._focus(L.id); this._edTop(); this._toast(`${tr('Floor added:')} ${L.name}`); return this._edCommit('lvl'); }
     if (a === 'to-free') { this._L.bld.toFree(el); return this._edCommit('shape'); }
     if (a === 'split-floors') { const P = this._L.bld.splitFloors(m, el), b = P.find((x) => x.levels.includes(E.level)) || P.find((x) => x.h > 0.05) || P[0]; this._edSelect('building', b.id); return this._edCommit('floors'); }
     if (a === 'merge-floors') { const b = this._L.bld.mergeFloors(m, el); this._edSelect('building', b.id); return this._edCommit('floors'); }

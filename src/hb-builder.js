@@ -771,7 +771,7 @@ export class Builder {
     g.traverse((m) => { if (m.isMesh && !m.userData.pick) m.userData.pick = { kind: 'object', id: o.id }; });
     this.res.objects[o.id] = rec;
     if (rec.mat || rec.lights.length) this.res.emitters.push(rec);
-    if (def.marker) this.res.markers.push({ obj: o, p, rec, pos: [o.x, (o.y ?? 0) + (p.ly ?? 2.2), o.z] });
+    if (def.marker) this.res.markers.push({ obj: o, p, rec, pos: [o.x, (o.y ?? 0) + (p.ly ?? 2.2), o.z], ...(def.info ? { info: true, level: rec.inside ? o.level || this.roomAt(o)?.level || null : null } : {}) });
     else if (o.chip) {
       const items = [...(o.entity ? [{ entity: o.entity }] : []), ...(o.items || [])], bb = new T.Box3().setFromObject(g), isL = (x) => /^light\./.test(x.entity || '');
       this.res.markers.push({ obj: o, rec, level: rec.inside ? o.level || this.roomAt(o)?.level || null : null, p: { title: o.name || tr(def.name), icon: def.icon, lights: items.filter(isL), items: items.filter((x) => !isL(x)) },

@@ -105,6 +105,10 @@ Prie esamo pastato dalį prijungsi taip: pradėk lauko sieną ant jo sienos, nub
 
 Keturšlaitis stogas tiksliai prisitaiko prie iškilų formų. Ant L ar U formos jis (kaip ir dvišlaitis) dengia visą gaubiantį stačiakampį ir nukerpamas pagal kontūrą; tokiai formai paprasčiausias yra plokščias.
 
+## Aukštai ir rūsys
+
+Pažymėk pastatą ir jo skiltyje *Aukštai* spausk **Pridėti aukštą viršuje** arba **Pridėti rūsį**. Sienos paaukštinamos (arba iškasamas rūsys), o naujas aukštas gauna savo skirtuką. **Naujas aukštas kopijuoja** nurodo, kurio aukšto kambariai, vidinės sienos, durys ir langai nukopijuojami: numatyta – pirmas aukštas, *Nieko* – tuščias aukštas. Baldai ir šviestuvai nekopijuojami. Pastatams su skirtinga aukštų forma viršuje pridedama nauja dalis. Aukštą pašalinsi apžvalgoje (*Aukštai*, šiukšliadėžės mygtukas). Vaizde skirtukai rodomi tik tiems aukštams, kuriuos naudoja pastatas, kambarys ar daiktas.
+
 ## Daiktai ir įrenginiai
 
 **Šviestuvai**: kiekvienas šviestuvas su `light.*` ar `switch.*` objektu gauna apvalų mygtuką (vidaus – savo aukšto vaizde, lauko – kiemo vaizde). Paspaudus šviesa įjungiama arba išjungiama, palaikius atsidaro ryškumas, spalvos temperatūra, spalva ir efektai. Tie patys valdikliai rodomi ir kambario skydelyje prie įjungtų šviestuvų.
@@ -116,11 +120,12 @@ Bet kuris daiktas (sofa, medis, automobilis…) gali turėti **pagrindinį įren
 - **Rodyti tik kai**: daiktą galima rodyti tik tada, kai objekto būsena tokia, pvz. automobilį, kai `device_tracker.auto` yra `home`. Būsena gali būti sąrašas (`home, on`), skaičiaus palyginimas (`>20`, `<5`) arba tuščia (rodoma, kai įjungta / namie / atidaryta). Galima ir atvirkščiai – tokiai būsenai esant daiktą slėpti. Redaktoriuje matomi visi daiktai.
 - **Automobilis**: pasirenkama spalva ir dažai (metalik, blizgūs, matiniai). Tikroviškam automobiliui su tekstūromis naudok 3D modelį.
 - **Savi 3D modeliai**: **Automobilis** gali naudoti tikro automobilio modelį, o **Savas 3D modelis (GLB)** įdeda bet kurį `.glb` / `.gltf` failą (baldą, valtį, batutą…). Failą įkelk į `/config/www/models/`, o adresu įrašyk `/local/models/mano-auto.glb`. Modelis pritaikomas taip, kad ilgiausia kraštinė būtų lygi **Modelio dydžiui**, pastatomas ant žemės ir lieka pasuktas kaip faile; jei žiūri ne ta kryptimi, naudok **Pasukti modelį**. Automobilio modelis, atsuktas į +z (glTF įprastas), žiūri ta pačia kryptimi kaip įtaisytasis. Nemokamų modelių rasi pvz. Poly Pizza, Sketchfab (*Download → glTF binary*); patikrink licenciją. Draco suspausti modeliai nepalaikomi; failus laikyk mažus (keli MB), nes jį atsisiunčia kiekviena naršyklė, rodanti kortelę. Jei failo įkelti nepavyksta, rodoma įtaisytoji forma, o redaktorius parodo klaidą.
+- **Informacinė kortelė** (prie žymų): kortelė, kuri visada matoma 3D vaizde ir rodo pavadinimą bei pasirinktų įrenginių būsenas (temperatūras, šviesas, duris…). Kambaryje ji rodoma to aukšto vaizde, lauke – kiemo vaizde. Spustelėjus atsidaro valdymas.
 - **U formos laiptai**: du maršai su aikštele. Anga viršutinio aukšto grindyse išpjaunama pati, jei laiptų aukštis sutampa su tuo aukštu.
 
 ## Oro efektų bandymas
 
-- Redaktoriuje: nieko nepažymėjęs, sklypo nustatymuose **Oro efektai** pasirink *Visada lietus*, *Visada sniegas*, *Visada perkūnija* arba *Visada rūkas*. Išsaugok arba spausk „Atšaukti“ ir vėl bus rodomi tikri orai.
+- Redaktoriuje: spustelėk tuščią vietą (kad niekas nebūtų pažymėta), dešiniojo skydelio skiltyje *Sklypas* nustatyk **Oro efektai** pasirink *Visada lietus*, *Visada sniegas*, *Visada perkūnija* arba *Visada rūkas*. Išsaugok arba spausk „Atšaukti“ ir vėl bus rodomi tikri orai.
 - Kortelėje: `effects: snow` (arba `rain`, `storm`, `fog`).
 - Su tikrais orais: HA *Kūrėjo įrankiai → Būsenos* laikinai nustatyk savo `weather.*` būseną `snowy`, `pouring`, `lightning-rainy` arba `fog`. Integracija ją perrašys kito atnaujinimo metu.
 - Kuriant: `http://localhost:8765/?weather=snowy` (`rainy`, `pouring`, `lightning-rainy`, `hail`, `fog`).
@@ -185,12 +190,13 @@ Modelių failai: `scripts/test_storage.py` tikrina integracijos failų saugojim�
 
 ### Naujos versijos išleidimas
 
-1. Pakeisk versiją: `npm version 0.4.1 --no-git-tag-version`.
-2. `npm run build` (jis nukopijuoja kortelę ir į `custom_components/house_builder/frontend/`, nustato integracijos versiją), tada įkelk pakeitimus (kartu su `dist/` ir `custom_components/`) į `main`.
-3. `git tag v0.4.1` ir `git push origin v0.4.1`. GitHub Actions sukurs leidimą, o HACS parodys atnaujinimą.
+`npm run release -- minor` (arba `patch`, `major`, arba tiksli versija, pvz. `0.6.0`) padaro viską: padidina versiją `package.json`, sukompiliuoja (kortelė nukopijuojama į `custom_components/house_builder/frontend/`, integracija gauna tą pačią versiją), įrašo visus pakeitimus į commit'ą, sukuria žymą `vX.Y.Z` ir išsiunčia `main` bei žymą į GitHub. GitHub Actions sukuria release su prisegtu kortelės failu, o HACS rodo jį kaip naują versiją, o ne commit ID.
+
+Parinktys: `--dry` tik parodo, kas būtų daroma; `--no-push` viską padaro lokaliai; `-m "tekstas"` prideda eilutę prie commit'o aprašymo. Skriptas sustoja, jei esi ne `main` šakoje, jei GitHub'e yra commit'ų, kurių neturi, arba jei tokia žyma jau yra.
 
 ## Versijos
 
+- **0.5.0**: aukštai ir rūsys pridedami prie pastato su pasirinkto aukšto kopija; skirtukai rodomi tik naudojamiems aukštams; informacinė kortelė 3D vaizde su įrenginių būsenomis; `npm run release` išleidimui.
 - **0.4.0**: įdiegimas per HACS; viskas viename faile (three.js viduje); laisvos formos lauko sienos ir brėžiamos vidinės sienos; anglų kalba kode, lietuvių – vertimas (lengva pridėti kitų); savi 3D modeliai (GLB); integracija: modeliai YAML failuose, kortelė renkasi modelį (`model_file`), išsaugoma tik redaguojama kortelė; šviestuvų mygtukai su ryškumu, spalva ir efektais; daiktai plane pasirenkami ir kambario viduje; U formos laiptai, televizorius, LED juostos; HA įrenginiai prie bet kurio daikto; lietus, sniegas, rūkas ir žaibai; paprastas pradinis namas; daiktų rodymo sąlygos; vaizdas perpiešiamas tik kai kas nors keičiasi (mažiau apkrauna įrenginį), artinimas ribojamas; `lib` naudojamas tik `house-textures.js`.
 - **0.3.0**:
   - pilnavidurės sienos su pjūvio užpildu;

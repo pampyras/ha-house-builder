@@ -11,6 +11,19 @@ export const tr = (s) => (s && typeof s === 'object' ? s[lang] ?? s.en ?? Object
 
 // lietuvių kalba
 addLanguage('lt', {
+  'To add a floor or a basement to a building (walls raised, rooms copied), select the building.': 'Norėdami pridėti aukštą ar rūsį pastatui (sienos paaukštinamos, kambariai nukopijuojami), pasirinkite pastatą.',
+  'New floor copies': 'Naujas aukštas kopijuoja',
+  'Nothing (empty floor)': 'Nieko (tuščias aukštas)',
+  'Add floor above': 'Pridėti aukštą viršuje',
+  'Add basement': 'Pridėti rūsį',
+  'Rooms, interior walls, doors and windows of the chosen floor are copied. Furniture and lights are not. The basement is added empty unless a floor is chosen and you confirm.': 'Nukopijuojami pasirinkto aukšto kambariai, vidinės sienos, durys ir langai. Baldai ir šviestuvai nekopijuojami. Rūsys pridedamas tuščias, nebent pasirinktas aukštas ir patvirtinsite.',
+  'Copy the chosen floor into the basement too?': 'Ar kopijuoti pasirinktą aukštą ir į rūsį?',
+  'Basement': 'Rūsys',
+  'Floor added:': 'Pridėtas aukštas:',
+  'Info card': 'Informacinė kortelė',
+  'Info': 'Informacija',
+  'Shown entities': 'Rodomi įrenginiai',
+  'Show a stand': 'Rodyti stovelį',
   'this card could not be told apart from the other House Builder cards on the dashboard': 'šios kortelės nepavyko atskirti nuo kitų namo kortelių skydelyje',
   'Saved to the file, but the card configuration could not be changed': 'Išsaugota į failą, bet kortelės nustatymų pakeisti nepavyko',
   'Add this to the card:': 'Įrašyk į kortelę:',

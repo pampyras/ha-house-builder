@@ -401,6 +401,12 @@ O({ id: 'hotspot', name: 'Marker with devices', cat: 'marker', icon: 'mdi:map-ma
     num('ly', 'Label height', 2.2, 0.1), { k: 'lights', l: 'Lights', t: 'entities' }, { k: 'items', l: 'Other devices', t: 'entities' }, { k: 'camera', l: 'Camera', t: 'entity', domain: 'camera' }, { k: 'motion', l: 'Motion sensor', t: 'entity', domain: 'binary_sensor' }],
   build(ctx, p) { if (p.ring > 0) ctx.ring(p.ring); } });
 
+O({ id: 'info_card', name: 'Info card', cat: 'marker', icon: 'mdi:card-text-outline', plan: { r: 0.3 }, marker: true, info: true,
+  params: [{ k: 'title', l: 'Name', t: 'text', d: 'Info' }, { k: 'icon', l: 'Icon (mdi:…)', t: 'text', d: 'mdi:information-outline' }, num('ly', 'Label height', 1.6, 0.1),
+    { k: 'items', l: 'Shown entities', t: 'entities' }, { k: 'pin', l: 'Show a stand', t: 'bool', d: true }],
+  build(ctx, p) { if (p.pin === false) return; const h = p.ly ?? 1.6, m = ctx.mat('#9fb0cf', { rough: 0.5, metal: 0.4 });
+    ctx.add(ctx.cyl(0.012, 0.012, h, 6).translate(0, h / 2, 0), m); ctx.add(ctx.cyl(0.09, 0.09, 0.02, 16).translate(0, 0.01, 0), m); } });
+
 /* ---------------- maži pagalbiniai ---------------- */
 export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 8);
 export const DEG = Math.PI / 180;

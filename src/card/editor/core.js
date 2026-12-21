@@ -290,7 +290,14 @@ export class EditorCore {
       ]?.find((x) => x.id === sel.id) || (sel.kind === 'site' ? m.site : null)
     );
   }
-  _edSelect(kind, id) {
+  _edSelect(kind, id, back) {
+    const prev = this._ed.sel;
+    // remember where we came from: the Back button returns there
+    if (!back && prev && !(kind && prev.kind === kind && prev.id === id)) {
+      const H = (this._ed.hist ||= []);
+      H.push(prev);
+      if (H.length > 30) H.shift();
+    }
     this._ed.sel = kind ? { kind, id } : null;
     const E = this._ed,
       b = kind === 'building' && this._edGet(E.sel);

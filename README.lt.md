@@ -47,8 +47,6 @@ Jei skydeliai valdomi per YAML ir naudoji Dashboard tipą, resursą pridėk rank
 
 ## Kortelės pridėjimas
 
-Pasirinktinai: nuotraukų tekstūros įkeliamos iš `/config/www/three/house-textures.js`. Be šio failo naudojamos piešiamos tekstūros.
-
 Į skydelį pridėk kortelę (geriausia skydelio tipo „panel“ rodinyje):
 
 ```yaml
@@ -82,8 +80,10 @@ Kol modelis neišsaugotas, rodomas paprastas dviejų aukštų pradinis namas.
 | `room_shadows` | `6` | Kiek kambarių šviesų vienu metu meta šešėlius |
 | `light_icons` | `true` | Apvalūs mygtukai virš šviestuvų, turinčių objektą: paspaudus perjungia šviesą, palaikius (ar dešiniu pelės mygtuku) atsidaro ryškumas, spalvos temperatūra, spalva ir efektai – tik tai, ką šviestuvas palaiko |
 | `min_distance` | `8` | Kiek arčiausiai galima priartinti, metrais |
+| `night_brightness` | `50` | Kokia šviesi naktis: `0` (tamsi) … `100` (labai šviesi). Yra ir redaktoriaus *Sklypo* nustatymuose; kortelės nustatymas svarbesnis |
+| `sky` | `true` | Dieną saulė ir debesys, naktį mėnulis (tikros fazės) ir žvaigždės; debesų kiekis – pagal orus. `false` – nerodyti. Yra ir redaktoriaus *Sklypo* nustatymuose |
+| `show_values` | `false` | Kambarių ir žymų etiketėse rodomi jų įrenginiai su reikšmėmis. Vaizde mygtukas **Rodyti reikšmes** tai perjungia kiekvienoje naršyklėje |
 | `start_level` | `yard` | Pradinis rodinys (`yard` arba aukšto id) |
-| `lib` | `/local/three` | Aplankas su pasirenkamu `house-textures.js` |
 | `language` | HA kalba | `en`, `lt` (ar kita kalba, jei jai yra žodynas). Be šio nustatymo naudojama HA kalba; jei jai žodyno nėra – angliškai |
 | `weather` | pirmas `weather.*` | Pagal šį objektą rodomas dangus, lietus, sniegas, rūkas ir žaibai |
 | `effects` | `auto` | `auto` (pagal orus), `off`, `rain`, `snow`, `storm` (lietus su žaibais) arba `fog`. Tas pats pasirinkimas yra redaktoriuje, sklypo nustatymuose |

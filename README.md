@@ -57,11 +57,13 @@ Administrators see an **Edit house** button. Until the first save a simple two-f
 | `room_shadows` | `6` | How many room lights cast shadows at once |
 | `light_icons` | `true` | Round buttons over lights that have an entity: tap switches the light, hold (or right-click) opens brightness, colour temperature, colour and effect – only what the light supports |
 | `min_distance` | `8` | How close you can zoom in, in metres |
+| `night_brightness` | `50` | How light the night is: `0` (dark) … `100` (very light). Also in the editor's *Site* settings; the card option wins |
+| `sky` | `true` | Sun and clouds by day, moon (in its real phase) and stars at night; the number of clouds follows the weather. `false` hides them. Also in the editor's *Site* settings |
+| `show_values` | `false` | Room and marker labels list their devices with values. The **Show values** button in the view switches it in each browser |
 | `start_level` | `yard` | Start view (`yard` or a floor id) |
 | `weather` | first `weather.*` | Sky, rain, snow, fog and lightning follow this entity |
 | `effects` | `auto` | `auto` (follow the weather), `off`, `rain`, `snow`, `storm` (rain with lightning) or `fog`. The editor has the same choice in the site settings |
 | `extensions` | `[]` | Extension modules, e.g. `['/local/my-furniture.js']` |
-| `lib` | `/local/three` | Folder with an optional `house-textures.js` (photo textures) |
 | `model_file` | – | Model file `/config/house_builder/<name>.yaml` (integration) |
 | `model` | – | The model inside the card configuration (without the integration) |
 

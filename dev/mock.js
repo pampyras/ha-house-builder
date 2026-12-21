@@ -108,7 +108,7 @@ device_tracker.car|Automobilis|${Q.get('car') || 'home'}|`;
   };
   window.__mockFiles = files;
   const make = () => ({
-    language: Q.get('lang') || 'lt',
+    language: Q.get('lang') || 'en',
     callWS,
     connection,
     user: { is_admin: true },

@@ -20,9 +20,52 @@ export class EditorSide {
       }
     } else if (!el) h += this._edOverview();
     else h += this._edForm(E.sel.kind, el);
+    if (mode !== 'catalog') {
+      const [top, bottom] = this._edNav(el);
+      h = top + h + bottom;
+    }
     S.innerHTML = h;
     S.onclick = (e) => this._edSideClick(e);
     S.onchange = (e) => this._edSideChange(e);
+  }
+  // Back to the previously selected element; a room lists its objects, an object links to its room
+  _edBackTarget() {
+    const H = this._ed.hist || [];
+    for (let i = H.length - 1; i >= 0; i--) if (this._edGet(H[i])) return { i, s: H[i] };
+    return null;
+  }
+  _edLabel(s) {
+    const x = this._edGet(s),
+      HB = this._L.cat.HB;
+    if (s.kind === 'site') return tr('Site boundary');
+    return x?.name || (s.kind === 'object' ? tr(HB.objects.get(x?.type)?.name || '') : '') || s.kind;
+  }
+  _edNav(el) {
+    const E = this._ed,
+      m = E.model,
+      HB = this._L.cat.HB,
+      { pip } = this._L.bld,
+      bk = this._edBackTarget();
+    let top = bk
+        ? `<button class="btn" data-a="back" style="margin-bottom:8px;max-width:100%;overflow:hidden"><ha-icon icon="mdi:arrow-left"></ha-icon>${tr('Go back')}: ${esc(this._edLabel(bk.s))}</button>`
+        : '',
+      bottom = '';
+    if (el && E.sel.kind === 'object') {
+      const r = m.rooms.find((r) => r.level === el.level && r.pts?.length > 2 && pip([el.x, el.z], r.pts));
+      if (r)
+        top += `<div class="ed-item" data-sel="room" data-id="${r.id}" style="margin-bottom:6px;background:rgba(255,255,255,.04)"><ha-icon icon="mdi:floor-plan"></ha-icon>${tr('Room')}: ${esc(r.name)}</div>`;
+    }
+    if (el && E.sel.kind === 'room') {
+      const os = m.objects.filter((o) => o.level === el.level && pip([o.x, o.z], el.pts));
+      if (os.length)
+        bottom = `<h4>${tr('In this room')}</h4><div class="ed-list">${os
+          .map((o) => {
+            const d = HB.objects.get(o.type);
+            return `<div class="ed-item" data-sel="object" data-id="${o.id}"><ha-icon icon="${esc(d?.icon || 'mdi:cube-outline')}"></ha-icon>${esc(o.name || tr(d?.name || o.type))}${o.entity ? `<small>${esc(o.entity)}</small>` : ''}</div>`;
+          })
+          .join('')}</div>`;
+    }
+    return [top, bottom];
   }
   _edOverview() {
     const m = this._ed.model,
@@ -50,6 +93,20 @@ export class EditorSide {
     ]
       .map(([k, n]) => `<option value="${k}" ${(m.site.fx || 'auto') === k ? 'selected' : ''}>${n}</option>`)
       .join('')}</select>`;
+    h += `<div class="g2"><div><label>${tr('Night brightness')}</label><select data-p="site.night" data-t="n">${[
+      [0, tr('Dark')],
+      [25, tr('Dim')],
+      [50, tr('Medium')],
+      [75, tr('Light')],
+      [100, tr('Very light')],
+    ]
+      .map(([k, n]) => `<option value="${k}" ${(m.site.night ?? 50) === k ? 'selected' : ''}>${n}</option>`)
+      .join('')}</select></div><div><label>${tr('Sun, moon, stars and clouds')}</label><select data-p="site.sky">${[
+      ['on', tr('Show')],
+      ['off', tr('Do not show')],
+    ]
+      .map(([k, n]) => `<option value="${k}" ${(m.site.sky || 'on') === k ? 'selected' : ''}>${n}</option>`)
+      .join('')}</select></div></div><div class="muted">${tr('The card settings in the dashboard can override these.')}</div>`;
     {
       const free = m.levels.map((l, i) => [l, i]).filter(([l]) => !m.buildings.some((b) => b.levels?.includes(l.id)));
       h +=
@@ -88,7 +145,7 @@ export class EditorSide {
     const HB = this._L.cat.HB,
       m = this._ed.model,
       opts = [
-        ...HB.materials.list((x) => !kinds || x.kinds?.some((k) => kinds.includes(k))),
+        ...HB.materials.list((x) => (!x.hidden || x.id === val) && (!kinds || x.kinds?.some((k) => kinds.includes(k)))),
         ...m.materials.filter((x) => !kinds || x.kinds?.some((k) => kinds.includes(k))),
       ];
     const isCol = val?.[0] === '#';
@@ -535,6 +592,12 @@ export class EditorSide {
     }
     if (t.dataset.sel) return this._edSelect(t.dataset.sel, t.dataset.id);
     const a = t.dataset.a;
+    if (a === 'back') {
+      const bk = this._edBackTarget();
+      if (!bk) return;
+      E.hist.splice(bk.i);
+      return this._edSelect(bk.s.kind, bk.s.id, true);
+    }
     if (['skip', 'blevel', 'auto', 'bauto', 'ochip', 'mfile', 'fcopy'].includes(a)) return;
     if (a === 'desel') return this._edSelect(null);
     if (a === 'del') return this._edDelete();

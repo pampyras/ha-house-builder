@@ -50,19 +50,36 @@ export class HouseBuilderCardEditor extends HTMLElement {
       ]
         .map(([v, n]) => opt(v, n, c.effects))
         .join('')}</select></label>
+      <label>${tr('Night brightness')}<select data-k="night_brightness">${[
+        ['0', tr('Dark')],
+        ['25', tr('Dim')],
+        ['', tr('As in the model')],
+        ['50', tr('Medium')],
+        ['75', tr('Light')],
+        ['100', tr('Very light')],
+      ]
+        .map(([v, n]) => opt(v, n, c.night_brightness))
+        .join('')}</select></label>
       <label>${tr('Language')}<select data-k="language">${opt('', tr('As in Home Assistant'), c.language)}${languages()
         .map((l) => opt(l, l.toUpperCase(), c.language))
         .join('')}</select></label>
-      <label class="chk"><input type="checkbox" data-k="light_icons" ${c.light_icons === false ? '' : 'checked'}>${tr('Light buttons')}</label></div>`;
+      <label class="chk"><input type="checkbox" data-k="light_icons" ${c.light_icons === false ? '' : 'checked'}>${tr('Light buttons')}</label>
+      <label>${tr('Sun, moon, stars and clouds')}<select data-k="sky">${opt('', tr('As in the model'), c.sky)}${opt('true', tr('Show'), c.sky)}${opt('false', tr('Do not show'), c.sky)}</select></label>
+      <label class="chk"><input type="checkbox" data-k="show_values" ${c.show_values ? 'checked' : ''}>${tr('Show device values on the labels')}</label></div>`;
     this.querySelector('.hbe').onchange = (e) => {
       const k = e.target.dataset.k;
       if (!k) return;
       const n = { ...this._c },
         v = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim();
       if (k === 'light_icons') {
-        if (v) delete n.light_icons;
-        else n.light_icons = false;
-      } else if (v === '') delete n[k];
+        if (v) delete n[k];
+        else n[k] = false;
+      } else if (k === 'show_values') {
+        if (v) n[k] = true;
+        else delete n[k];
+      } else if (k === 'sky' && v !== '') n[k] = v === 'true';
+      else if (k === 'night_brightness' && v !== '') n[k] = +v;
+      else if (v === '') delete n[k];
       else n[k] = v;
       if (k === 'model_file' && v) delete n.model; // a file replaces the model kept in the card
       this._c = n;

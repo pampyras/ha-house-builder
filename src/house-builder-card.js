@@ -10,7 +10,8 @@
  *   light_icons:  true – round light buttons in the view (tap – on/off, hold – brightness, colour, effect)
  *   min_distance: 8 – kiek arčiausiai galima priartinti (m)
  *   start_level:  'yard' | aukšto id
- *   lib:          aplankas su pasirenkamu house-textures.js (numatyta /local/three)
+ *   night_brightness: 0…100 – how light the night is (0 – dark, default 50)
+ *   sky:          false – no sun, moon, stars and clouds in the sky
  */
 import * as THREE from '../three/three.module.min.js';
 import { OrbitControls } from '../three/OrbitControls.js';
@@ -20,6 +21,7 @@ import * as mdl from './hb-model.js';
 import * as bld from './hb-builder.js';
 import { tr, setLang, languages } from './hb-i18n.js';
 import { Weather, fxOf } from './hb-weather.js';
+import { Sky } from './hb-sky.js';
 import { drawScreen } from './hb-screen.js';
 import { TAG, esc, r2, clone, icoFor, polyArea, centroid, DEG } from './card/util.js';
 import { CSS } from './card/styles.js';
@@ -49,6 +51,7 @@ class HouseBuilderCard extends HTMLElement {
       }
     }
     if (this.shadowRoot) this.shadowRoot.querySelector('.wrap')?.style.setProperty('--hb-h', this._config.height || '80vh');
+    if (this._ready) this._sync(); // night brightness, sky, effects
   }
   static getStubConfig() {
     return {};
@@ -110,7 +113,8 @@ class HouseBuilderCard extends HTMLElement {
     return { columns: 'full', rows: 12, min_rows: 8 };
   }
   _setLang() {
-    const l = setLang(this._config?.language || this._hass?.locale?.language || this._hass?.language || navigator.language);
+    // English unless Home Assistant (or the card's `language`) uses a language that has a translation
+    const l = setLang(this._config?.language || this._hass?.locale?.language || this._hass?.language || 'en');
     const ch = this._lang && this._lang !== l;
     this._lang = l;
     return ch;
@@ -120,6 +124,7 @@ class HouseBuilderCard extends HTMLElement {
     this.$('.hint').textContent = tr('Drag to rotate · Scroll to zoom · Click a room, light or marker');
     const b = this.$('.edbtn');
     if (b) b.lastChild.textContent = tr('Edit house');
+    this._valsUpd?.();
     this._panelSig = null;
     if (!this._srcModel()) this._setModel(null, false);
     else this._buildTabs();
@@ -180,12 +185,6 @@ class HouseBuilderCard extends HTMLElement {
     this._L.bld.useRegistry(this._L.cat.HB);
     this._areaIndex();
     this._buildScene();
-    try {
-      const P = await import(`${this._config.lib || '/local/three'}/house-textures.js`);
-      this._B.setPhotoTextures(P.default);
-    } catch {
-      /* be nuotraukų */
-    }
     if (this._config.model_file) await this._loadFile(false);
     this._setModel(this._srcModel(), false);
     this.$('.loading').remove();
@@ -194,6 +193,7 @@ class HouseBuilderCard extends HTMLElement {
     this._sync();
     this._loop();
     this._hbSubscribe();
+    this._valsBtn();
     if (this._isAdmin()) {
       const b = document.createElement('button');
       b.className = 'btn glass edbtn';
@@ -273,11 +273,12 @@ class HouseBuilderCard extends HTMLElement {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
-    this._moon = new THREE.DirectionalLight(0x8fa8ff, 0);
+    this._moon = new THREE.DirectionalLight(0x9fb4ff, 0);
     this._moon.position.set(-20, 40, 15);
-    scene.add(this._moon);
+    scene.add(this._moon, this._moon.target);
     this._B = new this._L.bld.Builder(THREE, r, { clip: this._clip, maxLights: low ? 10 : 28, onTexture: () => this._wake() });
     this._wx = new Weather(THREE, scene, low);
+    this._sky = new Sky(THREE, scene);
     new ResizeObserver(() => this._resize()).observe(stage);
     this._resize();
     const ray = new THREE.Raycaster(),
@@ -362,6 +363,16 @@ class HouseBuilderCard extends HTMLElement {
     this._wx.rebuild(this._bounds, (x, z) => this._roofTop(x, z));
     // šviestuvai, pastatyti kambaryje, įskaičiuojami į to kambario šviesą
     this._roomObjs = {};
+    this._roomObjsAll = {}; // devices of other things in a room (shown with "Show values")
+    this._chipEnts = new Set(
+      this._model.objects.filter((o) => o.chip).flatMap((o) => [o.entity, ...(o.items || []).map((x) => x.entity)].filter(Boolean)),
+    );
+    for (const o of this._model.objects) {
+      if (o.chip || this._L.cat.HB.objects.get(o.type)?.light) continue; // a thing with its own label shows its devices there
+      const ents = [...(o.entity ? [{ entity: o.entity, name: o.name }] : []), ...(o.items || []).filter((x) => x.entity)];
+      const r = ents.length && this._B.roomAt(o);
+      if (r) (this._roomObjsAll[r.id] ||= []).push(...ents);
+    }
     for (const o of this._model.objects) {
       if (!o.entity || !this._L.cat.HB.objects.get(o.type)?.light) continue;
       const r = this._B.roomAt(o);
@@ -435,6 +446,7 @@ class HouseBuilderCard extends HTMLElement {
     for (const [id, g] of Object.entries(this._res.levelGroups)) g.visible = id === this._mode;
     for (const c of this._res.caps || []) c.group.visible = c.level === this._mode;
     for (const r of this._res.roofs || []) r.group.visible = !(L && r.levels.includes(L.id));
+    for (const c of this._res.cutHide || []) c.obj.visible = !L || this._cutT >= c.top;
     for (const mk of [...(this._markers || []), ...(this._lightBtns || [])])
       (mk.chip || mk.el)._obj.visible = !mk.hidden && !this._ed && (mk.level ? L?.id === mk.level : !L);
   }
@@ -511,16 +523,27 @@ class HouseBuilderCard extends HTMLElement {
               ? { fog: true }
               : fxOf(w?.state);
   }
+  // how light the night is: 0 – dark, 1 – bright (card option night_brightness, 0…100, default 50)
+  _nightK() {
+    const v = parseFloat(this._config.night_brightness ?? this._model?.site?.night);
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v / 100)) : 0.5;
+  }
+  // sun, moon, stars and clouds: card option sky, else the model's site setting
+  _skyOn() {
+    return this._config.sky ?? this._model?.site?.sky !== 'off';
+  }
   _setEnv(day, overcast) {
     const { THREE } = this._L,
       fog = !!this._fx?.fog,
-      key = `${Math.round(day * 20)}|${overcast}|${fog}`;
+      nk = this._nightK(),
+      sky = this._skyOn(),
+      key = `${Math.round(day * 20)}|${overcast}|${fog}|${nk}|${sky}`;
     if (key === this._envKey) return;
     this._envKey = key;
     const lerp = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
-    const zen = lerp('#03060d', overcast ? '#8c99a8' : '#4f86cf', day),
-      hor = lerp('#131c30', overcast ? '#cfd5db' : '#dce8f2', day),
-      gnd = lerp('#0b0f18', overcast ? '#b4bbc2' : '#c2ccd6', day);
+    const zen = lerp(lerp('#03060d', '#1d2f55', nk), overcast ? '#8c99a8' : '#4f86cf', day),
+      hor = lerp(lerp('#131c30', '#3a4a6c', nk), overcast ? '#cfd5db' : '#dce8f2', day),
+      gnd = lerp(lerp('#0b0f18', '#232c3d', nk), overcast ? '#b4bbc2' : '#c2ccd6', day);
     const c = document.createElement('canvas');
     c.width = 16;
     c.height = 256;
@@ -537,11 +560,13 @@ class HouseBuilderCard extends HTMLElement {
     tex.mapping = THREE.EquirectangularReflectionMapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     this._scene.background?.dispose?.();
-    this._scene.background = tex;
+    // with the sky: a gradient across the view (blue above the horizon line), otherwise the surroundings
+    this._scene.background = sky ? Sky.background(THREE, ...[zen, hor, gnd].map((x) => '#' + x.getHexString())) : tex;
     this._envRT?.dispose();
     this._envRT = this._pmrem.fromEquirectangular(tex);
+    if (sky) tex.dispose();
     this._scene.environment = this._envRT.texture;
-    this._scene.environmentIntensity = 0.06 + 0.94 * day;
+    this._scene.environmentIntensity = 0.06 + 0.4 * nk + (0.94 - 0.4 * nk) * day;
     this._scene.fog = new THREE.Fog(hor, fog ? 12 : 90, fog ? 75 : 260);
   }
   _updateSun() {
@@ -572,21 +597,58 @@ class HouseBuilderCard extends HTMLElement {
     const [nx, nz] = this._model.north,
       N = new THREE.Vector3(nx, 0, nz).normalize(),
       Ev = new THREE.Vector3(-N.z, 0, N.x),
-      e = Math.max(elev, 3) * DEG,
-      a = az * DEG;
-    const dir = N.multiplyScalar(Math.cos(a))
-      .add(Ev.multiplyScalar(Math.sin(a)))
-      .multiplyScalar(Math.cos(e));
-    dir.y = Math.sin(e);
+      // direction to a point in the sky (elevation, azimuth from north, degrees)
+      dirOf = (el, azm) => {
+        const e = el * DEG,
+          a = azm * DEG;
+        const v = N.clone()
+          .multiplyScalar(Math.cos(a))
+          .add(Ev.clone().multiplyScalar(Math.sin(a)))
+          .multiplyScalar(Math.cos(e));
+        v.y = Math.sin(e);
+        return v;
+      };
+    const dir = dirOf(Math.max(elev, 3), az),
+      nk = this._nightK(),
+      night = 1 - day;
     const [cx, cz] = this._sunCenter || [0, 0];
     this._sunL.position.copy(dir.multiplyScalar(90)).add(new THREE.Vector3(cx, 0, cz));
     this._sunL.target.position.set(cx, 0, cz);
     this._sunL.intensity = day * (overcast ? 1.5 : 3.0);
     this._sunL.color.set(elev < 10 ? 0xffd6a8 : 0xfff3e2);
     this._sunL.shadow.radius = overcast ? 6 : 2;
-    this._hemiI = this._hemi.intensity = 0.05 + day * (overcast ? 2.0 : 1.3);
-    this._moon.intensity = (1 - day) * 0.22;
+    this._hemiI = this._hemi.intensity = 0.05 + night * 0.75 * nk + day * (overcast ? 2.0 : 1.3);
+    // the moon stands roughly opposite the sun, high enough to light the house
+    const moonEl = Math.max(28, Math.min(60, 25 - elev)),
+      moonDir = dirOf(moonEl, az + 180);
+    this._moon.position
+      .copy(moonDir)
+      .multiplyScalar(60)
+      .add(new THREE.Vector3(cx, 0, cz));
+    this._moon.target.position.set(cx, 0, cz);
+    this._moon.intensity = night * (0.22 + 1.1 * nk);
     this._setEnv(day, overcast);
+    // sky: how cloudy (0…1) from the weather entity
+    const ws = w?.state,
+      clouds = !w
+        ? 0.3
+        : ['sunny', 'clear-night'].includes(ws)
+          ? 0
+          : ['partlycloudy', 'windy', 'windy-variant'].includes(ws)
+            ? 0.5
+            : overcast
+              ? 1
+              : 0.3;
+    this._sky.update({
+      on: this._skyOn(),
+      day,
+      sun: [elev, dirOf(0, az)],
+      moon: [moonEl, dirOf(0, az + 180)],
+      low: elev < 10,
+      clouds,
+      overcast: clouds >= 1,
+      fog: !!fx.fog,
+    });
   }
 
   _loop() {
@@ -674,6 +736,7 @@ class HouseBuilderCard extends HTMLElement {
             : 0;
       if (!busy && !(live && now - (this._drawn || 0) > live)) return;
       this._drawn = now;
+      this._sky.follow(this._cam);
       this._r.render(this._scene, this._cam);
       this._lr.render(this._scene, this._cam);
       if (this._edSelBox) this._edSelBox.update?.();
@@ -871,6 +934,25 @@ class HouseBuilderCard extends HTMLElement {
       const temp = this._num(d.temp || extra.find((x) => this._st(x)?.attributes.device_class === 'temperature'));
       const hum = this._num(d.hum || extra.find((x) => this._st(x)?.attributes.device_class === 'humidity'), 0);
       this._setMeta(r.chip, [temp && `🌡 ${temp}°`, hum && `💧 ${hum}%`, tot && `💡 ${on}/${tot}`], on > 0, r.motion);
+      if (this._vals) {
+        const shown = new Set([d.temp, d.hum].filter(Boolean)),
+          skip = /^(light|camera|scene|script|button|input_button)\./,
+          ids = [
+            ...(d.items || []).filter((x) => x.entity),
+            ...extra.filter((x) => !(d.items || []).some((y) => y.entity === x)).map((entity) => ({ entity })),
+            ...(this._roomObjsAll?.[d.id] || []),
+          ].filter(
+            (x, i, a) =>
+              !skip.test(x.entity) &&
+              !this._chipEnts.has(x.entity) &&
+              !shown.has(x.entity) &&
+              a.findIndex((y) => y.entity === x.entity) === i,
+          );
+        // the temperature and humidity already in the label line are not repeated
+        if (temp) shown.add(extra.find((x) => this._st(x)?.attributes.device_class === 'temperature'));
+        if (hum) shown.add(extra.find((x) => this._st(x)?.attributes.device_class === 'humidity'));
+        this._valRows(r.chip, ids.filter((x) => !shown.has(x.entity)).slice(0, 8), d.name);
+      } else this._valRows(r.chip, []);
     }
     // kambarių šviesos meta šešėlius – šviesa išeina tik pro langus, duris ir angas
     let budget = this._config.quality === 'low' ? 0 : (this._config.room_shadows ?? 6);
@@ -889,6 +971,10 @@ class HouseBuilderCard extends HTMLElement {
         on = lights.filter((x) => this._isOn(x.entity)).length;
       mk.motion = this._isOn(p.motion);
       const lock = (p.items || []).find((x) => x.entity?.startsWith('lock.'));
+      this._valRows(
+        mk.chip,
+        this._vals ? (p.items || []).filter((x) => x.entity && !/^(camera|scene|script|button)\./.test(x.entity)).slice(0, 8) : [],
+      );
       const gate = this._model.fences.flatMap((f) => f.gates || []).find((g) => (p.items || []).some((x) => x.entity === g.entity));
       this._setMeta(
         mk.chip,
@@ -896,7 +982,7 @@ class HouseBuilderCard extends HTMLElement {
           gate && (this._gateOpen?.[gate.id] ? tr('◀▶ open') : tr('▶◀ closed')),
           lights.length && `💡 ${on}/${lights.length}`,
           lock && (this._st(lock.entity)?.state === 'locked' ? '🔒' : '🔓'),
-          ...(mk.obj.chip
+          ...(mk.obj.chip && !this._vals
             ? (p.items || [])
                 .filter((x) => !/^(lock|camera|scene|script|button|input_button)\./.test(x.entity || '') && this._st(x.entity))
                 .slice(0, 2)
@@ -923,7 +1009,7 @@ for (const M of [Labels, Panel, EditorCore, EditorPlan, EditorSide, EditorIO]) {
 if (!customElements.get(TAG + '-editor')) customElements.define(TAG + '-editor', HouseBuilderCardEditor);
 
 if (!customElements.get(TAG)) {
-  setLang(document.querySelector('home-assistant')?.hass?.language || document.documentElement.lang || navigator.language);
+  setLang(document.querySelector('home-assistant')?.hass?.language || document.documentElement.lang || 'en');
   customElements.define(TAG, HouseBuilderCard);
   (window.customCards ||= []).push({
     type: TAG,

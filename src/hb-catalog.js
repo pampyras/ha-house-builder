@@ -28,7 +28,15 @@ export const HB = {
   openings: new Registry('openings'),
   roofFeatures: new Registry('roofFeatures'),
   fences: new Registry('fences'),
-  categories: { light: 'Lights', furniture: 'Furniture', plant: 'Plants', structure: 'Structures and equipment', marker: 'Markers' },
+  categories: {
+    light: 'Lights',
+    interior: 'Indoor furniture',
+    kitchen: 'Kitchen and bathroom',
+    furniture: 'Garden furniture',
+    plant: 'Plants',
+    structure: 'Structures and equipment',
+    marker: 'Markers',
+  },
   register(kind, def) {
     const r = this[kind];
     if (!(r instanceof Registry)) throw new Error('unknown registry: ' + kind);
@@ -40,17 +48,19 @@ export const HB = {
  * { id, name, kinds:[wall|roof|ground|fence|frame|any], tex|url|color, size (m vienai tekstūrai), rough, metal, bump, plan (spalva plane) }
  * Spalva '#rrggbb' tinka kaip medžiaga visur. */
 const M = (d) => HB.register('materials', d);
+M({ id: 'brick', name: 'Brick (grey)', kinds: ['wall'], tex: 'brick', bump: 'brickBump', size: 1, rough: 0.9, plan: '#7e8185' });
+// older ids of the same materials (models made before 0.8 use them); not offered in the lists
 M({
-  id: 'brick',
-  name: 'Brick (grey, from photo)',
+  id: 'brick_proc',
+  name: 'Brick (grey)',
   kinds: ['wall'],
   tex: 'brick',
   bump: 'brickBump',
   size: 1,
   rough: 0.9,
-  plan: '#8b8e92',
+  plan: '#7e8185',
+  hidden: true,
 });
-M({ id: 'brick_proc', name: 'Brick (grey)', kinds: ['wall'], tex: 'brick_proc', bump: 'brickBump', size: 1, rough: 0.9, plan: '#7e8185' });
 M({ id: 'brick_red', name: 'Brick (red)', kinds: ['wall'], tex: 'brick_red', bump: 'brickBump', size: 1, rough: 0.9, plan: '#9a5440' });
 M({ id: 'plaster', name: 'Plaster (white)', kinds: ['wall'], color: '#ecebe6', rough: 0.95, plan: '#ecebe6' });
 M({ id: 'plaster_gray', name: 'Plaster (grey)', kinds: ['wall'], color: '#a9abad', rough: 0.95, plan: '#a9abad' });
@@ -68,7 +78,7 @@ M({
 M({ id: 'concrete', name: 'Concrete', kinds: ['wall', 'ground'], color: '#8c8c88', rough: 0.95, plan: '#8c8c88' });
 M({
   id: 'roof_tiles',
-  name: 'Roof tiles (from photo)',
+  name: 'Metal roof tiles',
   kinds: ['roof'],
   tex: 'roof',
   bump: 'roofBump',
@@ -80,8 +90,9 @@ M({
 M({
   id: 'roof_proc',
   name: 'Metal roof tiles',
+  hidden: true,
   kinds: ['roof'],
-  tex: 'roof_proc',
+  tex: 'roof',
   bump: 'roofBump',
   size: 1.05,
   rough: 0.45,
@@ -422,6 +433,55 @@ O({
 });
 
 O({
+  id: 'floor_lamp',
+  name: 'Floor lamp',
+  cat: 'light',
+  icon: 'mdi:floor-lamp-outline',
+  plan: { r: 0.2 },
+  light: true,
+  params: [
+    num('h', 'Height', 1.6),
+    col('color', 'Shade', '#efe9dc'),
+    col('frame', 'Body', '#2b2e33'),
+    num('dist', 'Light distance', 4, 0.1),
+  ],
+  build(ctx, p) {
+    const h = p.h ?? 1.6,
+      fm = ctx.mat(p.frame || '#2b2e33', { metal: 0.5, rough: 0.5 });
+    ctx.add(ctx.cyl(0.16, 0.16, 0.03, 20).translate(0, 0.015, 0), fm);
+    ctx.add(ctx.cyl(0.012, 0.012, h - 0.2, 8).translate(0, (h - 0.2) / 2, 0), fm);
+    ctx.add(
+      new ctx.THREE.CylinderGeometry(0.14, 0.22, 0.3, 24, 1, true).translate(0, h - 0.12, 0),
+      ctx.mat(p.color || '#efe9dc', { side: 2 }),
+    );
+    ctx.glow(ctx.cyl(0.1, 0.1, 0.02, 16).translate(0, h - 0.24, 0), [0, h - 0.2, 0], { dist: p.dist ?? 4 });
+  },
+});
+O({
+  id: 'pendant',
+  name: 'Pendant light',
+  cat: 'light',
+  icon: 'mdi:ceiling-light-multiple-outline',
+  plan: { r: 0.2 },
+  light: true,
+  y: 2.5,
+  params: [
+    num('drop', 'Cord length', 0.7),
+    num('r', 'Shade radius', 0.2, 0.01),
+    col('color', 'Shade', '#2b2e33'),
+    num('dist', 'Light distance', 4.5, 0.1),
+  ],
+  build(ctx, p) {
+    const dr = p.drop ?? 0.7,
+      r = p.r ?? 0.2,
+      m = ctx.mat(p.color || '#2b2e33', { side: 2, rough: 0.5, metal: 0.3 });
+    ctx.add(ctx.cyl(0.004, 0.004, dr, 6).translate(0, -dr / 2, 0), m, null, false, false);
+    ctx.add(ctx.cyl(0.05, 0.05, 0.02, 12).translate(0, -0.01, 0), m);
+    ctx.add(new ctx.THREE.CylinderGeometry(0.04, r, r * 0.9, 24, 1, true).translate(0, -dr - r * 0.45, 0), m);
+    ctx.glow(new ctx.THREE.SphereGeometry(0.05, 12, 8).translate(0, -dr - r * 0.7, 0), [0, -dr - r, 0], { dist: p.dist ?? 4.5 });
+  },
+});
+O({
   id: 'led_strip',
   name: 'LED strip along the ceiling',
   cat: 'light',
@@ -459,7 +519,7 @@ O({
 O({
   id: 'tv',
   name: 'TV',
-  cat: 'furniture',
+  cat: 'interior',
   icon: 'mdi:television',
   plan: { w: 1.4, d: 0.4 },
   screen: true,
@@ -508,6 +568,661 @@ O({
     }
     ctx.add(ctx.box(-w / 2 - 0.015, y - 0.015, z - 0.025, w / 2 + 0.015, y + h + 0.015, z + 0.025), m);
     ctx.screen(w, h, [0, y + h / 2, z + 0.027]);
+  },
+});
+
+/* ---------------- indoor furniture ----------------
+ * Front of every piece faces +z (the rotation handle in the plan is at the back, −z). */
+const sel = (k, l, d, opts) => ({ k, l, t: 'select', d, opts });
+const flag = (k, l, d) => ({ k, l, t: 'bool', d });
+const soft = (ctx, c) => ctx.mat(c, { rough: 0.95 });
+const woodM = (ctx, c) => ctx.mat(c, { rough: 0.7 });
+const metalM = (ctx) => ctx.mat('#b8bcc0', { metal: 0.8, rough: 0.3 });
+const gapM = (ctx) => ctx.mat('#1d1f22', { rough: 0.8 });
+const ceramic = (ctx, c) => ctx.mat(c || '#f4f4f2', { rough: 0.2 });
+// four square legs inside a rectangle
+const legs = (ctx, x1, z1, x2, z2, h, s, m, g) => {
+  for (const x of [x1 + s / 2, x2 - s / 2])
+    for (const z of [z1 + s / 2, z2 - s / 2]) ctx.add(ctx.box(x - s / 2, 0, z - s / 2, x + s / 2, h, z + s / 2), m, g);
+};
+// rounded cushion / pillow
+const pillow = (ctx, x, y, z, sx, sy, sz, m, g) =>
+  ctx.add(new ctx.THREE.SphereGeometry(1, 16, 10).scale(sx, sy, sz).translate(x, y, z), m, g);
+// group placed at (x, z) and turned by a (radians) – for chairs around a table
+const place = (ctx, x, z, a) => {
+  const g = new ctx.THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = a;
+  ctx.root.add(g);
+  return g;
+};
+function chairShape(ctx, m, fm, g) {
+  ctx.add(ctx.box(-0.22, 0.43, -0.21, 0.22, 0.48, 0.23), m, g);
+  ctx.add(ctx.box(-0.21, 0.48, -0.22, 0.21, 0.92, -0.18), m, g);
+  legs(ctx, -0.21, -0.21, 0.21, 0.21, 0.43, 0.04, fm, g);
+}
+function officeChair(ctx, m, g) {
+  const fm = ctx.mat('#2b2e33', { metal: 0.5, rough: 0.5 });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    ctx.bar([0, 0.06, 0], [Math.sin(a) * 0.3, 0.04, Math.cos(a) * 0.3], 0.03, 0.04, fm, g);
+  }
+  ctx.add(ctx.cyl(0.025, 0.025, 0.4, 8).translate(0, 0.25, 0), fm, g);
+  ctx.add(ctx.box(-0.25, 0.45, -0.22, 0.25, 0.53, 0.25), m, g);
+  ctx.add(ctx.box(-0.23, 0.6, -0.27, 0.23, 1.1, -0.2), m, g);
+  ctx.add(ctx.box(-0.03, 0.45, -0.27, 0.03, 0.62, -0.22), fm, g);
+}
+function bedShape(ctx, p, w0, g) {
+  const w = p.w ?? w0,
+    L = (p.len ?? 2) + 0.06,
+    z0 = -L / 2,
+    zb = z0 + 0.06,
+    fm = woodM(ctx, p.frame || '#8a6c4a'),
+    sm = soft(ctx, p.color || '#c9d3dc'),
+    wm = soft(ctx, '#f3f1ec');
+  ctx.add(ctx.box(-w / 2, 0, z0, w / 2, 0.95, zb), fm, g); // headboard
+  ctx.add(ctx.box(-w / 2, 0.1, zb, w / 2, 0.32, L / 2), fm, g);
+  legs(ctx, -w / 2, zb, w / 2, L / 2, 0.1, 0.06, fm, g);
+  ctx.add(ctx.box(-w / 2 + 0.02, 0.32, zb + 0.01, w / 2 - 0.02, 0.52, L / 2 - 0.02), wm, g); // mattress
+  ctx.add(ctx.box(-w / 2 - 0.015, 0.4, zb + 0.6, w / 2 + 0.015, 0.57, L / 2 + 0.015), sm, g); // duvet
+  const n = w >= 1.2 ? 2 : 1,
+    pw = (w - 0.1) / n;
+  for (let i = 0; i < n; i++) pillow(ctx, -w / 2 + 0.05 + pw * (i + 0.5), 0.59, zb + 0.3, pw / 2 - 0.04, 0.07, 0.2, wm, g);
+}
+const bedParams = (w) => [
+  num('w', 'Width', w),
+  num('len', 'Length', 2),
+  col('color', 'Bedding', '#c9d3dc'),
+  col('frame', 'Frame', '#8a6c4a'),
+];
+// sofa / armchair: straight, or with a chaise on the left / right
+function sofaShape(ctx, p, w, d, corner) {
+  const m = soft(ctx, p.color || '#7d8794'),
+    cm = soft(ctx, p.color2 || p.color || '#7d8794'),
+    lm = ctx.mat(p.legs || '#2b2e33', { rough: 0.6 }),
+    D = corner ? Math.max(d + 0.5, p.len ?? 1.6) : d,
+    z0 = -D / 2,
+    arm = 0.16,
+    back = 0.2,
+    cw = Math.min(0.95, w / 2),
+    s = corner === 'left' ? -1 : 1,
+    B = (x1, y1, z1, x2, y2, z2, mm) => ctx.add(ctx.box(...(s > 0 ? [x1, y1, z1, x2, y2, z2] : [-x2, y1, z1, -x1, y2, z2])), mm);
+  B(-w / 2, 0.1, z0, w / 2, 0.42, z0 + d, m);
+  B(-w / 2, 0.42, z0, w / 2, 0.85, z0 + back, m);
+  B(-w / 2, 0.42, z0, -w / 2 + arm, 0.64, z0 + d, m);
+  if (corner) {
+    B(w / 2 - cw, 0.1, z0 + d, w / 2, 0.42, D / 2, m);
+    B(w / 2 - arm, 0.42, z0, w / 2, 0.64, D / 2, m);
+    B(w / 2 - cw + 0.01, 0.42, z0 + d, w / 2 - arm - 0.01, 0.55, D / 2 - 0.01, cm);
+  } else B(w / 2 - arm, 0.42, z0, w / 2, 0.64, z0 + d, m);
+  const iw = w - 2 * arm,
+    n = Math.max(1, Math.round(iw / 0.75)),
+    sw = iw / n;
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + arm + i * sw;
+    B(x + 0.01, 0.42, z0 + back, x + sw - 0.01, 0.55, z0 + d - 0.01, cm);
+    B(x + 0.02, 0.55, z0 + back, x + sw - 0.02, 0.82, z0 + back + 0.14, cm);
+  }
+  for (const [x, z] of [
+    [-w / 2 + 0.06, z0 + 0.06],
+    [w / 2 - 0.06, z0 + 0.06],
+    [-w / 2 + 0.06, z0 + d - 0.06],
+    [w / 2 - 0.06, (corner ? D / 2 : z0 + d) - 0.06],
+  ])
+    ctx.add(ctx.cyl(0.025, 0.02, 0.1, 8).translate(s * x, 0.05, z), lm);
+}
+// cabinet with drawers (dresser, nightstand)
+function drawersShape(ctx, w, d, h, n, color) {
+  const m = woodM(ctx, color),
+    g = gapM(ctx),
+    hm = metalM(ctx),
+    y0 = 0.08;
+  ctx.add(ctx.box(-w / 2, y0, -d / 2, w / 2, h, d / 2 - 0.01), m);
+  legs(ctx, -w / 2 + 0.02, -d / 2 + 0.02, w / 2 - 0.02, d / 2 - 0.03, y0, 0.04, m);
+  for (let i = 0; i < n; i++) {
+    const a = y0 + ((h - y0) * i) / n,
+      b = y0 + ((h - y0) * (i + 1)) / n;
+    if (i) ctx.add(ctx.box(-w / 2, a - 0.003, d / 2 - 0.01, w / 2, a + 0.003, d / 2 - 0.006), g);
+    ctx.add(
+      ctx.box(-Math.min(0.1, w / 5), (a + b) / 2 - 0.008, d / 2 - 0.01, Math.min(0.1, w / 5), (a + b) / 2 + 0.008, d / 2 + 0.015),
+      hm,
+    );
+  }
+}
+
+O({
+  id: 'bed',
+  name: 'Single bed',
+  cat: 'interior',
+  icon: 'mdi:bed-single',
+  plan: { w: 0.9, d: 2.06 },
+  params: bedParams(0.9),
+  footprint: (p) => [p.w ?? 0.9, (p.len ?? 2) + 0.06],
+  build(ctx, p) {
+    bedShape(ctx, p, 0.9);
+  },
+});
+O({
+  id: 'bed_double',
+  name: 'Double bed',
+  cat: 'interior',
+  icon: 'mdi:bed-king',
+  plan: { w: 1.6, d: 2.06 },
+  params: bedParams(1.6),
+  footprint: (p) => [p.w ?? 1.6, (p.len ?? 2) + 0.06],
+  build(ctx, p) {
+    bedShape(ctx, p, 1.6);
+  },
+});
+O({
+  id: 'bunk_bed',
+  name: 'Bunk bed',
+  cat: 'interior',
+  icon: 'mdi:bunk-bed',
+  plan: { w: 0.9, d: 2.06 },
+  params: bedParams(0.9),
+  footprint: (p) => [p.w ?? 0.9, (p.len ?? 2) + 0.06],
+  build(ctx, p) {
+    const w = p.w ?? 0.9,
+      L = (p.len ?? 2) + 0.06,
+      fm = woodM(ctx, p.frame || '#8a6c4a');
+    bedShape(ctx, p, 0.9);
+    const up = place(ctx, 0, 0, 0);
+    up.position.y = 1.0;
+    bedShape(ctx, p, 0.9, up);
+    for (const x of [-w / 2 + 0.03, w / 2 - 0.03])
+      for (const z of [-L / 2 + 0.03, L / 2 - 0.03]) ctx.add(ctx.box(x - 0.03, 0, z - 0.03, x + 0.03, 1.95, z + 0.03), fm);
+    ctx.add(ctx.box(w / 2 - 0.04, 1.5, -L / 2 + 0.06, w / 2, 1.57, L / 2 - 0.5), fm); // rail
+    for (let i = 1; i <= 4; i++) ctx.add(ctx.box(w / 2 - 0.02, 0.25 * i, L / 2 - 0.45, w / 2 + 0.02, 0.25 * i + 0.03, L / 2 - 0.05), fm); // ladder
+  },
+});
+O({
+  id: 'nightstand',
+  name: 'Nightstand',
+  cat: 'interior',
+  icon: 'mdi:dresser-outline',
+  plan: { w: 0.45, d: 0.4 },
+  params: [num('w', 'Width', 0.45), num('d', 'Depth', 0.4), num('h', 'Height', 0.5), col('color', 'Colour', '#8a6c4a')],
+  build(ctx, p) {
+    drawersShape(ctx, p.w ?? 0.45, p.d ?? 0.4, p.h ?? 0.5, 2, p.color || '#8a6c4a');
+  },
+});
+O({
+  id: 'dresser',
+  name: 'Chest of drawers',
+  cat: 'interior',
+  icon: 'mdi:dresser',
+  plan: { w: 1, d: 0.45 },
+  params: [
+    num('w', 'Width', 1),
+    num('d', 'Depth', 0.45),
+    num('h', 'Height', 0.85),
+    num('n', 'Drawers', 4, 1, 1, 8),
+    col('color', 'Colour', '#ece9e2'),
+  ],
+  build(ctx, p) {
+    drawersShape(ctx, p.w ?? 1, p.d ?? 0.45, p.h ?? 0.85, p.n ?? 4, p.color || '#ece9e2');
+  },
+});
+O({
+  id: 'wardrobe',
+  name: 'Wardrobe',
+  cat: 'interior',
+  icon: 'mdi:wardrobe-outline',
+  plan: { w: 1.2, d: 0.6 },
+  params: [num('w', 'Width', 1.2), num('d', 'Depth', 0.6), num('h', 'Height', 2.2), col('color', 'Colour', '#ece9e2')],
+  build(ctx, p) {
+    const w = p.w ?? 1.2,
+      d = p.d ?? 0.6,
+      h = p.h ?? 2.2,
+      g = gapM(ctx),
+      hm = metalM(ctx),
+      n = Math.max(1, Math.round(w / 0.5));
+    ctx.add(ctx.box(-w / 2, 0.06, -d / 2, w / 2, h, d / 2 - 0.01), woodM(ctx, p.color || '#ece9e2'));
+    ctx.add(ctx.box(-w / 2 + 0.02, 0, -d / 2, w / 2 - 0.02, 0.06, d / 2 - 0.04), g);
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + (w * i) / n;
+      if (i) ctx.add(ctx.box(x - 0.003, 0.06, d / 2 - 0.01, x + 0.003, h, d / 2 - 0.006), g);
+      const hx = i % 2 ? x + 0.05 : x + w / n - 0.05;
+      ctx.add(ctx.box(hx - 0.008, h * 0.45, d / 2 - 0.01, hx + 0.008, h * 0.45 + 0.3, d / 2 + 0.02), hm);
+    }
+  },
+});
+O({
+  id: 'bookshelf',
+  name: 'Bookshelf',
+  cat: 'interior',
+  icon: 'mdi:bookshelf',
+  plan: { w: 0.9, d: 0.32 },
+  params: [
+    num('w', 'Width', 0.9),
+    num('d', 'Depth', 0.32),
+    num('h', 'Height', 2),
+    num('n', 'Shelves', 5, 1, 1, 10),
+    col('color', 'Colour', '#ece9e2'),
+    flag('books', 'With books', true),
+  ],
+  build(ctx, p) {
+    const w = p.w ?? 0.9,
+      d = p.d ?? 0.32,
+      h = p.h ?? 2,
+      n = Math.max(1, p.n ?? 5),
+      t = 0.02,
+      m = woodM(ctx, p.color || '#ece9e2'),
+      gap = (h - 0.08 - t) / n,
+      rnd = ctx.rnd;
+    ctx.add(ctx.box(-w / 2, 0, -d / 2, -w / 2 + t, h, d / 2), m);
+    ctx.add(ctx.box(w / 2 - t, 0, -d / 2, w / 2, h, d / 2), m);
+    ctx.add(ctx.box(-w / 2 + t, h - t, -d / 2, w / 2 - t, h, d / 2), m);
+    ctx.add(ctx.box(-w / 2 + t, 0, -d / 2, w / 2 - t, 0.08, d / 2), m);
+    ctx.add(ctx.box(-w / 2 + t, 0, -d / 2, w / 2 - t, h, -d / 2 + 0.01), m);
+    for (let i = 1; i < n; i++) ctx.add(ctx.box(-w / 2 + t, 0.08 + gap * i - t / 2, -d / 2, w / 2 - t, 0.08 + gap * i + t / 2, d / 2), m);
+    if (p.books === false) return;
+    const pal = ['#7a2f2a', '#2f4f7a', '#3d6b47', '#c9a227', '#e4e0d8', '#4a4f56'],
+      geos = pal.map(() => []);
+    for (let i = 0; i < n; i++) {
+      const y = 0.08 + gap * i + (i ? t / 2 : 0);
+      for (let x = -w / 2 + t + 0.01; x < w / 2 - t - 0.05;) {
+        if (rnd() < 0.1) {
+          x += 0.05 + rnd() * 0.12;
+          continue;
+        }
+        const bw = 0.02 + rnd() * 0.035,
+          bh = Math.min(gap - 0.03, gap * (0.55 + rnd() * 0.3));
+        geos[(rnd() * pal.length) | 0].push(ctx.box(x, y, -d / 2 + 0.03, x + bw, y + bh, -d / 2 + 0.03 + d * 0.75));
+        x += bw + 0.003;
+      }
+    }
+    geos.forEach((g, i) => g.length && ctx.add(ctx.merge(g), ctx.mat(pal[i], { rough: 0.8 })));
+  },
+});
+O({
+  id: 'sofa_in',
+  name: 'Sofa',
+  cat: 'interior',
+  icon: 'mdi:sofa',
+  plan: { w: 2.2, d: 0.95 },
+  params: [
+    num('w', 'Length', 2.2),
+    num('d', 'Depth', 0.95),
+    sel('shape', 'Shape', 'straight', [
+      ['straight', 'Straight'],
+      ['right', 'Corner, chaise on the right'],
+      ['left', 'Corner, chaise on the left'],
+    ]),
+    num('len', 'Chaise length', 1.6),
+    col('color', 'Upholstery', '#7d8794'),
+    col('color2', 'Cushions', '#7d8794'),
+  ],
+  footprint: (p) => [p.w ?? 2.2, p.shape && p.shape !== 'straight' ? Math.max((p.d ?? 0.95) + 0.5, p.len ?? 1.6) : (p.d ?? 0.95)],
+  build(ctx, p) {
+    sofaShape(ctx, p, p.w ?? 2.2, p.d ?? 0.95, p.shape && p.shape !== 'straight' ? p.shape : null);
+  },
+});
+O({
+  id: 'armchair',
+  name: 'Armchair',
+  cat: 'interior',
+  icon: 'mdi:sofa-single',
+  plan: { w: 0.85, d: 0.85 },
+  params: [num('w', 'Width', 0.85), num('d', 'Depth', 0.85), col('color', 'Upholstery', '#a3876a')],
+  build(ctx, p) {
+    sofaShape(ctx, p, p.w ?? 0.85, p.d ?? 0.85, null);
+  },
+});
+O({
+  id: 'chair',
+  name: 'Chair',
+  cat: 'interior',
+  icon: 'mdi:chair-school',
+  plan: { w: 0.45, d: 0.45 },
+  params: [col('color', 'Colour', '#e4e0d8'), col('frame', 'Legs', '#8a6c4a')],
+  build(ctx, p) {
+    chairShape(ctx, woodM(ctx, p.color || '#e4e0d8'), woodM(ctx, p.frame || '#8a6c4a'));
+  },
+});
+O({
+  id: 'dining_table',
+  name: 'Dining table with chairs',
+  cat: 'interior',
+  icon: 'mdi:table-furniture',
+  plan: { w: 1.6, d: 1.8 },
+  params: [
+    num('w', 'Length', 1.6),
+    num('d', 'Width', 0.9),
+    num('n', 'Chairs', 6, 1, 0, 12),
+    col('color', 'Table', '#8a6c4a'),
+    col('chair', 'Chairs', '#e4e0d8'),
+    col('frame', 'Chair legs', '#2b2e33'),
+  ],
+  footprint: (p) => {
+    const w = p.w ?? 1.6,
+      side = Math.max(1, Math.floor((w - 0.1) / 0.55)),
+      n = p.n ?? 6;
+    return [w + (n > 2 * side ? 0.9 : 0), (p.d ?? 0.9) + (n ? 0.9 : 0)];
+  },
+  build(ctx, p) {
+    const w = p.w ?? 1.6,
+      d = p.d ?? 0.9,
+      n = Math.max(0, p.n ?? 6),
+      tm = woodM(ctx, p.color || '#8a6c4a'),
+      cm = woodM(ctx, p.chair || '#e4e0d8'),
+      fm = ctx.mat(p.frame || '#2b2e33', { metal: 0.4, rough: 0.5 });
+    ctx.add(ctx.box(-w / 2, 0.72, -d / 2, w / 2, 0.76, d / 2), tm);
+    legs(ctx, -w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05, 0.72, 0.06, tm);
+    const most = Math.max(1, Math.floor((w - 0.1) / 0.55)),
+      a = Math.min(most, Math.ceil(n / 2)),
+      b = Math.min(most, n - a),
+      ends = Math.min(2, n - a - b);
+    const row = (k, z, rot) => {
+      for (let i = 0; i < k; i++) chairShape(ctx, cm, fm, place(ctx, -w / 2 + (w * (i + 0.5)) / k, z, rot));
+    };
+    row(a, d / 2 + 0.15, Math.PI);
+    row(b, -d / 2 - 0.15, 0);
+    if (ends > 0) chairShape(ctx, cm, fm, place(ctx, w / 2 + 0.15, 0, -Math.PI / 2));
+    if (ends > 1) chairShape(ctx, cm, fm, place(ctx, -w / 2 - 0.15, 0, Math.PI / 2));
+  },
+});
+O({
+  id: 'coffee_table',
+  name: 'Coffee table',
+  cat: 'interior',
+  icon: 'mdi:table',
+  plan: { w: 1.1, d: 0.6 },
+  params: [
+    num('w', 'Length', 1.1),
+    num('d', 'Width', 0.6),
+    num('h', 'Height', 0.42),
+    sel('shape', 'Shape', 'rect', [
+      ['rect', 'Rectangular'],
+      ['round', 'Round'],
+    ]),
+    col('color', 'Colour', '#8a6c4a'),
+  ],
+  footprint: (p) => (p.shape === 'round' ? [p.w ?? 1.1, p.w ?? 1.1] : [p.w ?? 1.1, p.d ?? 0.6]),
+  build(ctx, p) {
+    const w = p.w ?? 1.1,
+      d = p.d ?? 0.6,
+      h = p.h ?? 0.42,
+      m = woodM(ctx, p.color || '#8a6c4a');
+    if (p.shape === 'round') {
+      ctx.add(ctx.cyl(w / 2, w / 2, 0.04, 32).translate(0, h - 0.02, 0), m);
+      ctx.add(ctx.cyl(w * 0.15, w * 0.2, h - 0.04, 16).translate(0, (h - 0.04) / 2, 0), m);
+      return;
+    }
+    ctx.add(ctx.box(-w / 2, h - 0.04, -d / 2, w / 2, h, d / 2), m);
+    ctx.add(ctx.box(-w / 2 + 0.06, 0.1, -d / 2 + 0.06, w / 2 - 0.06, 0.12, d / 2 - 0.06), m);
+    legs(ctx, -w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, h - 0.04, 0.05, m);
+  },
+});
+O({
+  id: 'desk',
+  name: 'Desk',
+  cat: 'interior',
+  icon: 'mdi:desk',
+  plan: { w: 1.4, d: 0.7 },
+  params: [
+    num('w', 'Length', 1.4),
+    num('d', 'Depth', 0.7),
+    col('color', 'Worktop', '#ece9e2'),
+    col('frame', 'Legs', '#2b2e33'),
+    flag('monitor', 'Monitor', true),
+    flag('chair', 'Office chair', true),
+  ],
+  build(ctx, p) {
+    const w = p.w ?? 1.4,
+      d = p.d ?? 0.7,
+      fm = ctx.mat(p.frame || '#2b2e33', { metal: 0.5, rough: 0.5 }),
+      dk = ctx.mat('#15171a', { rough: 0.4 });
+    ctx.add(ctx.box(-w / 2, 0.72, -d / 2, w / 2, 0.75, d / 2), woodM(ctx, p.color || '#ece9e2'));
+    legs(ctx, -w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, 0.72, 0.04, fm);
+    if (p.monitor !== false) {
+      ctx.add(ctx.box(-0.12, 0.75, -d / 2 + 0.06, 0.12, 0.76, -d / 2 + 0.22), dk);
+      ctx.add(ctx.box(-0.03, 0.76, -d / 2 + 0.1, 0.03, 0.96, -d / 2 + 0.13), dk);
+      ctx.add(ctx.box(-0.3, 0.92, -d / 2 + 0.13, 0.3, 1.27, -d / 2 + 0.15), dk);
+      ctx.add(ctx.box(-0.22, 0.75, 0.0, 0.22, 0.765, 0.15), dk); // keyboard
+    }
+    if (p.chair !== false) officeChair(ctx, soft(ctx, '#3a3d42'), place(ctx, 0, d / 2 + 0.1, Math.PI));
+  },
+});
+O({
+  id: 'rug',
+  name: 'Rug',
+  cat: 'interior',
+  icon: 'mdi:rug',
+  plan: { w: 2, d: 1.4 },
+  params: [
+    num('w', 'Length', 2),
+    num('d', 'Width', 1.4),
+    sel('shape', 'Shape', 'rect', [
+      ['rect', 'Rectangular'],
+      ['round', 'Round'],
+    ]),
+    col('color', 'Colour', '#b9a68a'),
+  ],
+  footprint: (p) => (p.shape === 'round' ? [p.w ?? 2, p.w ?? 2] : [p.w ?? 2, p.d ?? 1.4]),
+  build(ctx, p) {
+    const w = p.w ?? 2,
+      d = p.d ?? 1.4,
+      m = soft(ctx, p.color || '#b9a68a');
+    ctx.add(
+      p.shape === 'round' ? ctx.cyl(w / 2, w / 2, 0.012, 40).translate(0, 0.006, 0) : ctx.box(-w / 2, 0, -d / 2, w / 2, 0.012, d / 2),
+      m,
+      null,
+      false,
+      true,
+    );
+  },
+});
+
+O({
+  id: 'kitchen',
+  name: 'Kitchen units',
+  cat: 'kitchen',
+  icon: 'mdi:countertop-outline',
+  plan: { w: 3, d: 0.62 },
+  params: [
+    num('w', 'Length', 3),
+    num('d', 'Depth', 0.62),
+    col('color', 'Fronts', '#f1efea'),
+    col('top', 'Worktop', '#3a3d42'),
+    flag('upper', 'Wall cabinets', true),
+    flag('sink', 'Sink', true),
+    flag('hob', 'Hob and oven', true),
+  ],
+  build(ctx, p) {
+    const w = p.w ?? 3,
+      d = p.d ?? 0.62,
+      fm = ctx.mat(p.color || '#f1efea', { rough: 0.5 }),
+      g = gapM(ctx),
+      hm = metalM(ctx),
+      dk = ctx.mat('#15171a', { rough: 0.2, metal: 0.3 }),
+      n = Math.max(1, Math.round(w / 0.6)),
+      fz = d / 2 - 0.02;
+    ctx.add(ctx.box(-w / 2 + 0.02, 0, -d / 2, w / 2 - 0.02, 0.1, fz - 0.04), g);
+    ctx.add(ctx.box(-w / 2, 0.1, -d / 2, w / 2, 0.86, fz), fm);
+    ctx.add(ctx.box(-w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2), ctx.mat(p.top || '#3a3d42', { rough: 0.35 }));
+    ctx.add(ctx.box(-w / 2, 0.663, fz, w / 2, 0.669, fz + 0.004), g);
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + (w * i) / n,
+        xc = x + w / n / 2;
+      if (i) ctx.add(ctx.box(x - 0.003, 0.1, fz, x + 0.003, 0.86, fz + 0.004), g);
+      ctx.add(ctx.box(xc - 0.08, 0.76, fz, xc + 0.08, 0.775, fz + 0.025), hm);
+    }
+    const two = w >= 1.4,
+      sx = two ? w * 0.25 : 0,
+      hx = -w * 0.25;
+    if (p.upper !== false) {
+      const zu = -d / 2 + 0.35;
+      ctx.add(ctx.box(-w / 2, 1.45, -d / 2, w / 2, 2.15, zu), fm);
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + (w * i) / n;
+        if (i) ctx.add(ctx.box(x - 0.003, 1.45, zu, x + 0.003, 2.15, zu + 0.004), g);
+        ctx.add(ctx.box(x + w / n / 2 - 0.08, 1.48, zu, x + w / n / 2 + 0.08, 1.495, zu + 0.025), hm);
+      }
+    }
+    if (p.sink !== false) {
+      const st = ctx.mat('#c9ced6', { metal: 0.8, rough: 0.25 });
+      ctx.add(ctx.box(sx - 0.27, 0.9, -0.2, sx + 0.27, 0.905, 0.2), st);
+      ctx.add(ctx.box(sx - 0.23, 0.905, -0.16, sx + 0.23, 0.907, 0.16), ctx.mat('#7d838b', { metal: 0.6, rough: 0.4 }));
+      ctx.add(ctx.cyl(0.015, 0.018, 0.3, 10).translate(sx, 1.05, -0.24), st);
+      ctx.add(ctx.box(sx - 0.012, 1.18, -0.24, sx + 0.012, 1.2, -0.08), st);
+    }
+    if (p.hob !== false && (two || p.sink === false)) {
+      const x = two ? hx : 0,
+        rm = ctx.mat('#4a4f56', { rough: 0.5 });
+      ctx.add(ctx.box(x - 0.29, 0.9, -0.25, x + 0.29, 0.906, 0.25), dk);
+      for (const [a, b, r] of [
+        [-0.14, -0.1, 0.09],
+        [0.14, -0.1, 0.07],
+        [-0.14, 0.12, 0.07],
+        [0.14, 0.12, 0.09],
+      ])
+        ctx.add(new ctx.THREE.RingGeometry(r - 0.012, r, 28).rotateX(-Math.PI / 2).translate(x + a, 0.907, b), rm, null, false, false);
+      ctx.add(ctx.box(x - 0.28, 0.16, fz, x + 0.28, 0.64, fz + 0.006), dk); // oven door
+      ctx.add(ctx.box(x - 0.2, 0.58, fz, x + 0.2, 0.595, fz + 0.03), hm);
+    }
+  },
+});
+O({
+  id: 'fridge',
+  name: 'Fridge',
+  cat: 'kitchen',
+  icon: 'mdi:fridge-outline',
+  plan: { w: 0.6, d: 0.65 },
+  params: [num('w', 'Width', 0.6), num('h', 'Height', 1.85), col('color', 'Colour', '#e9eaec')],
+  build(ctx, p) {
+    const w = p.w ?? 0.6,
+      h = p.h ?? 1.85,
+      m = ctx.mat(p.color || '#e9eaec', { rough: 0.3, metal: 0.2 }),
+      hm = metalM(ctx),
+      split = h * 0.62;
+    ctx.add(ctx.box(-w / 2, 0.02, -0.32, w / 2, h, 0.32), m);
+    ctx.add(ctx.box(-w / 2, split - 0.004, 0.32, w / 2, split + 0.004, 0.324), gapM(ctx));
+    ctx.add(ctx.box(w / 2 - 0.06, split + 0.08, 0.32, w / 2 - 0.04, split + 0.45, 0.35), hm);
+    ctx.add(ctx.box(w / 2 - 0.06, split - 0.4, 0.32, w / 2 - 0.04, split - 0.08, 0.35), hm);
+  },
+});
+O({
+  id: 'washing_machine',
+  name: 'Washing machine',
+  cat: 'kitchen',
+  icon: 'mdi:washing-machine',
+  plan: { w: 0.6, d: 0.6 },
+  params: [col('color', 'Colour', '#f2f2f0')],
+  build(ctx, p) {
+    ctx.add(ctx.box(-0.3, 0, -0.3, 0.3, 0.85, 0.29), ctx.mat(p.color || '#f2f2f0', { rough: 0.35 }));
+    ctx.add(ctx.box(-0.28, 0.74, 0.29, 0.28, 0.82, 0.3), ctx.mat('#d9dcdf', { rough: 0.5 }));
+    ctx.add(
+      ctx
+        .cyl(0.18, 0.18, 0.03, 28)
+        .rotateX(Math.PI / 2)
+        .translate(0, 0.45, 0.3),
+      ctx.mat('#b8bcc0', { metal: 0.7, rough: 0.3 }),
+    );
+    ctx.add(
+      ctx
+        .cyl(0.13, 0.13, 0.035, 28)
+        .rotateX(Math.PI / 2)
+        .translate(0, 0.45, 0.305),
+      ctx.mat('#2a3440', { rough: 0.1, metal: 0.4 }),
+    );
+  },
+});
+O({
+  id: 'toilet',
+  name: 'Toilet',
+  cat: 'kitchen',
+  icon: 'mdi:toilet',
+  plan: { w: 0.4, d: 0.65 },
+  params: [col('color', 'Colour', '#f4f4f2')],
+  build(ctx, p) {
+    const m = ceramic(ctx, p.color);
+    ctx.add(ctx.box(-0.19, 0.38, -0.33, 0.19, 0.78, -0.17), m);
+    ctx.add(ctx.cyl(0.18, 0.13, 0.4, 24).scale(1, 1, 1.3).translate(0, 0.2, 0.05), m);
+    ctx.add(ctx.cyl(0.19, 0.19, 0.03, 24).scale(1, 1, 1.3).translate(0, 0.415, 0.06), m);
+    ctx.add(ctx.cyl(0.12, 0.12, 0.004, 20).scale(1, 1, 1.25).translate(0, 0.432, 0.07), ctx.mat('#c9ced2', { rough: 0.2 }));
+  },
+});
+O({
+  id: 'washbasin',
+  name: 'Washbasin',
+  cat: 'kitchen',
+  icon: 'mdi:faucet',
+  plan: { w: 0.8, d: 0.48 },
+  params: [
+    num('w', 'Width', 0.8),
+    col('color', 'Cabinet', '#8a6c4a'),
+    flag('cabinet', 'With cabinet', true),
+    flag('mirror', 'Mirror', true),
+  ],
+  build(ctx, p) {
+    const w = p.w ?? 0.8,
+      d = 0.48,
+      m = ceramic(ctx),
+      st = ctx.mat('#c9ced6', { metal: 0.8, rough: 0.25 });
+    if (p.cabinet !== false) {
+      ctx.add(ctx.box(-w / 2 + 0.01, 0.3, -d / 2, w / 2 - 0.01, 0.8, d / 2 - 0.02), woodM(ctx, p.color || '#8a6c4a'));
+      ctx.add(ctx.box(-0.003, 0.3, d / 2 - 0.02, 0.003, 0.8, d / 2 - 0.016), gapM(ctx));
+    } else ctx.add(ctx.cyl(0.08, 0.1, 0.8, 16).translate(0, 0.4, -0.08), m);
+    ctx.add(ctx.box(-w / 2, 0.8, -d / 2, w / 2, 0.86, d / 2), m);
+    ctx.add(
+      ctx
+        .cyl(1, 1, 0.004, 28)
+        .scale(w / 2 - 0.1, 1, d / 2 - 0.1)
+        .translate(0, 0.862, 0.03),
+      ctx.mat('#d5d9dd', { rough: 0.15 }),
+    );
+    ctx.add(ctx.cyl(0.015, 0.018, 0.16, 10).translate(0, 0.94, -d / 2 + 0.06), st);
+    ctx.add(ctx.box(-0.012, 1.0, -d / 2 + 0.06, 0.012, 1.02, -d / 2 + 0.17), st);
+    if (p.mirror !== false)
+      ctx.add(ctx.box(-w / 2 + 0.03, 1.1, -d / 2, w / 2 - 0.03, 1.85, -d / 2 + 0.02), ctx.mat('#dfe6ec', { metal: 1, rough: 0.04 }));
+  },
+});
+O({
+  id: 'bathtub',
+  name: 'Bathtub',
+  cat: 'kitchen',
+  icon: 'mdi:bathtub-outline',
+  plan: { w: 1.7, d: 0.75 },
+  params: [num('w', 'Length', 1.7), num('d', 'Width', 0.75), col('color', 'Colour', '#f4f4f2')],
+  build(ctx, p) {
+    const w = p.w ?? 1.7,
+      d = p.d ?? 0.75,
+      h = 0.58,
+      t = 0.07,
+      m = ceramic(ctx, p.color),
+      st = ctx.mat('#c9ced6', { metal: 0.8, rough: 0.25 });
+    ctx.add(ctx.box(-w / 2, 0, -d / 2, w / 2, h, -d / 2 + t), m);
+    ctx.add(ctx.box(-w / 2, 0, d / 2 - t, w / 2, h, d / 2), m);
+    ctx.add(ctx.box(-w / 2, 0, -d / 2 + t, -w / 2 + t, h, d / 2 - t), m);
+    ctx.add(ctx.box(w / 2 - t, 0, -d / 2 + t, w / 2, h, d / 2 - t), m);
+    ctx.add(ctx.box(-w / 2 + t, 0, -d / 2 + t, w / 2 - t, 0.12, d / 2 - t), m);
+    ctx.add(ctx.cyl(0.015, 0.015, 0.14, 10).translate(-w / 2 + 0.035, h + 0.07, 0), st);
+    ctx.add(ctx.box(-w / 2 + 0.03, h + 0.13, -0.012, -w / 2 + 0.16, h + 0.15, 0.012), st);
+  },
+});
+O({
+  id: 'shower',
+  name: 'Shower',
+  cat: 'kitchen',
+  icon: 'mdi:shower-head',
+  plan: { w: 0.9, d: 0.9 },
+  params: [num('w', 'Width', 0.9), num('d', 'Depth', 0.9), num('h', 'Glass height', 2, 0.05)],
+  build(ctx, p) {
+    const w = p.w ?? 0.9,
+      d = p.d ?? 0.9,
+      h = p.h ?? 2,
+      st = ctx.mat('#c9ced6', { metal: 0.8, rough: 0.25 }),
+      gm = ctx.mat('#d6e6ec', { transparent: 0.22, rough: 0.05, metal: 0.1 });
+    ctx.add(ctx.box(-w / 2, 0, -d / 2, w / 2, 0.05, d / 2), ceramic(ctx));
+    ctx.add(ctx.cyl(0.04, 0.04, 0.004, 16).translate(0, 0.052, 0), ctx.mat('#7d838b', { metal: 0.6 }));
+    ctx.add(ctx.box(-w / 2, 0.05, d / 2 - 0.01, w / 2, h, d / 2), gm, null, false, false);
+    ctx.add(ctx.box(w / 2 - 0.01, 0.05, -d / 2, w / 2, h, d / 2 - 0.01), gm, null, false, false);
+    ctx.add(ctx.box(-w / 2, h - 0.02, d / 2 - 0.015, w / 2, h, d / 2 + 0.005), st);
+    ctx.add(ctx.cyl(0.012, 0.012, 1.2, 8).translate(0, 1.4, -d / 2 + 0.04), st);
+    ctx.add(ctx.cyl(0.1, 0.1, 0.015, 20).translate(0, 2.0, -d / 2 + 0.14), st);
+    ctx.add(ctx.box(-0.01, 1.99, -d / 2 + 0.03, 0.01, 2.01, -d / 2 + 0.14), st);
   },
 });
 
@@ -838,6 +1553,7 @@ O({
     g.position.set(0, h + 0.05, d / 2);
     g.rotation.x = -Math.atan2(h2 - h - 0.05, d);
     ctx.root.add(g);
+    ctx.hideBelow?.(g, Math.max(h, h2) + 0.1);
     const L = Math.hypot(d, h2 - h);
     if (p.roof !== 'open')
       ctx.add(

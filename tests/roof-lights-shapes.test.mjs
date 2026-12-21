@@ -100,7 +100,9 @@ try {
   await E(() => card._edClose(true));
   await wait(800);
   await E(() => card._focus('f1', true));
-  await wait(800);
+  // the buttons enter the page with the next drawn frame (slow with software WebGL)
+  await g.waitForFunction(() => card.shadowRoot.querySelectorAll('.lb').length > 0, { timeout: 8000 }).catch(() => {});
+  await wait(300);
   const lb = await E(() => [...card.shadowRoot.querySelectorAll('.lb')].map((x) => x.dataset.n || '1'));
   ok('one shared button with count 2', lb.filter((n) => n === '2').length === 1, JSON.stringify(lb));
   ok(

@@ -29,7 +29,10 @@ export class Panel {
     }
     this._closePanel();
   }
-  _openPanel(ref) {
+  _openPanel(ref, back) {
+    const cur = this._panelRef;
+    // opened from another panel: the Back button returns to it
+    if (!back && cur && JSON.stringify(cur) !== JSON.stringify(ref)) (this._panelHist ||= []).push(cur);
     this._panelRef = ref;
     this._panelSig = null;
     this.$('.panel').classList.remove('hidden');
@@ -37,6 +40,7 @@ export class Panel {
   }
   _closePanel() {
     this._panelRef = null;
+    this._panelHist = [];
     this.$('.panel')?.classList.add('hidden');
   }
   _panelDef() {
@@ -120,12 +124,17 @@ export class Panel {
                 [A.brightness, A.rgb_color, A.color_temp_kelvin, A.effect].join()
             : '-';
         })
-        .join('|') + JSON.stringify(this._panelRef);
+        .join('|') +
+      JSON.stringify(this._panelRef) +
+      (this._panelHist?.length || 0);
     if (sig === this._panelSig) return;
     this._panelSig = sig;
     const temp = this._num(d.temp),
       hum = this._num(d.hum, 0);
-    let h = `<div class="ph"><div><h2>${esc(d.name)}</h2><small>${esc(d.sub)}</small></div><button class="x" data-a="close"><ha-icon icon="mdi:close" style="--mdc-icon-size:18px"></ha-icon></button></div><div class="chips">`;
+    const back = this._panelHist?.length
+      ? `<button class="x" data-a="back" title="${tr('Go back')}"><ha-icon icon="mdi:arrow-left" style="--mdc-icon-size:18px"></ha-icon></button>`
+      : '';
+    let h = `<div class="ph">${back}<div style="flex:1;min-width:0"><h2>${esc(d.name)}</h2><small>${esc(d.sub)}</small></div><button class="x" data-a="close"><ha-icon icon="mdi:close" style="--mdc-icon-size:18px"></ha-icon></button></div><div class="chips">`;
     if (temp) h += `<div class="chip"><ha-icon icon="mdi:thermometer"></ha-icon>${temp}°C</div>`;
     if (hum) h += `<div class="chip"><ha-icon icon="mdi:water-percent"></ha-icon>${hum}%</div>`;
     if (d.motion && this._st(d.motion))
@@ -169,6 +178,24 @@ export class Panel {
       O = rows.filter((x) => !x.light);
     if (L.length) h += `<div class="sec">${tr('Lighting')}</div>` + L.map((x) => row(x) + this._lightCtl(x.entity)).join('');
     if (O.length) h += `<div class="sec">${tr('Devices')}</div>` + O.map(row).join('');
+    if (this._panelRef.kind === 'room') {
+      // things in this room that have devices: open them (Back returns to the room)
+      const HB = this._L.cat.HB,
+        objs = this._model.objects.filter(
+          (o) =>
+            (o.entity || o.items?.some((x) => x.entity)) && !HB.objects.get(o.type)?.light && this._B.roomAt(o)?.id === this._panelRef.id,
+        );
+      if (objs.length)
+        h +=
+          `<div class="sec">${tr('In this room')}</div>` +
+          objs
+            .map((o) => {
+              const d = HB.objects.get(o.type),
+                s = this._st(o.entity);
+              return `<div class="row lnk" data-a="obj" data-e="${esc(o.id)}"><ha-icon icon="${esc(d?.icon || 'mdi:cube-outline')}"></ha-icon><div class="n">${esc(o.name || tr(d?.name || o.type))}<small>${s ? esc(this._hass.formatEntityState?.(s) ?? s.state) : ''}</small></div><ha-icon icon="mdi:chevron-right"></ha-icon></div>`;
+            })
+            .join('');
+    }
     if (!L.length && !O.length) h += `<div class="empty">${tr('No devices assigned. You can add them in the editor.')}</div>`;
     P.innerHTML = h;
     P.onpointerdown = (e) => {
@@ -206,6 +233,8 @@ export class Panel {
       const a = b.dataset.a,
         id = b.dataset.e;
       if (a === 'close') return this._closePanel();
+      if (a === 'back') return this._openPanel(this._panelHist.pop(), true);
+      if (a === 'obj') return this._openPanel({ kind: 'object', id });
       if (a === 'toggle') return this._toggle(id, b);
       if (a === 'rgb')
         return this._hass

@@ -110,6 +110,53 @@ export class Labels {
         .join('');
     if (R.innerHTML !== h) R.innerHTML = h;
   }
+  // button "Show values": every room and marker label lists its devices with their states
+  _valsBtn() {
+    const b = document.createElement('button'),
+      key = 'house-builder-values';
+    b.className = 'btn glass valbtn';
+    this._vals = localStorage[key] ? localStorage[key] === '1' : this._config.show_values === true;
+    const upd = (this._valsUpd = () => {
+      b.classList.toggle('on', !!this._vals);
+      b.innerHTML = `<ha-icon icon="${this._vals ? 'mdi:card-text' : 'mdi:card-text-outline'}"></ha-icon><span>${tr(this._vals ? 'Hide values' : 'Show values')}</span>`;
+      b.title = tr(this._vals ? 'Hide values' : 'Show values');
+    });
+    b.onclick = (e) => {
+      e.stopPropagation();
+      this._vals = !this._vals;
+      localStorage[key] = this._vals ? '1' : '0';
+      upd();
+      this._sync();
+    };
+    upd();
+    this.$('.wrap').appendChild(b);
+  }
+  // rows "name – state" under a label; empty list removes them
+  _valRows(chip, items, strip = '') {
+    let R = chip.querySelector('.rows');
+    if (!items.length) {
+      R?.remove();
+      chip.classList.remove('vals');
+      return;
+    }
+    if (!R) {
+      R = document.createElement('div');
+      R.className = 'rows';
+      chip.appendChild(R);
+    }
+    chip.classList.add('vals');
+    const pre = strip.toLowerCase(),
+      h = items
+        .map((x) => {
+          const s = this._st(x.entity);
+          let n = x.name || s?.attributes.friendly_name || x.entity;
+          if (pre && n.toLowerCase().startsWith(pre + ' ')) n = n.slice(pre.length + 1);
+          const v = !s ? '—' : (this._hass.formatEntityState?.(s) ?? `${s.state} ${s.attributes.unit_of_measurement || ''}`.trim());
+          return `<div class="r ${s && this._isOn(x.entity) ? 'on' : ''}"><span>${esc(n)}</span><i>${esc(v)}</i></div>`;
+        })
+        .join('');
+    if (R.innerHTML !== h) R.innerHTML = h;
+  }
   _chip(name, icon, onClick, pos, parent) {
     const el = document.createElement('div');
     el.className = 'room';

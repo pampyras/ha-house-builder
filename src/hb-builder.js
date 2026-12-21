@@ -255,8 +255,6 @@ function makeTextures(THREE, renderer) {
       }
     }),
   );
-  out.brick_proc = out.brick;
-  out.roof_proc = out.roof;
   const tint = (src, color) => {
     const im = src.image,
       c = document.createElement('canvas');
@@ -377,29 +375,6 @@ export class Builder {
     this.maxLights = opts.maxLights ?? 28;
     this.snow = { value: 0 }; // sniego danga ant lauko paviršių (0…1)
   }
-  setPhotoTextures(P) {
-    if (!P) return;
-    const T = this.T,
-      loader = new T.TextureLoader(),
-      X = this.tex;
-    for (const [key, bump] of [
-      ['brick', 'brickBump'],
-      ['roof', 'roofBump'],
-      ['paver', 'paverBump'],
-      ['grass', null],
-    ]) {
-      const d = P[key];
-      if (!d) continue;
-      const t = loader.load(d.url);
-      t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.colorSpace = T.SRGBColorSpace;
-      t.anisotropy = 8;
-      X[key] = t;
-      X[key].userData = { size: d.size };
-      if (bump) X[key + '_nobump'] = true;
-    }
-  }
-
   /* ---------- materials ---------- */
   matDef(id) {
     if (!id) return null;
@@ -432,16 +407,14 @@ export class Builder {
     if (base) {
       const t = base.clone();
       if (base.image) t.needsUpdate = true;
-      const ps = base.userData?.size,
-        sz = def.size || 1;
+      const sz = def.size || 1;
       if (def.unit) t.repeat.set(1, 1);
-      else if (ps && def.tex) t.repeat.set(1 / ps[0], 1 / ps[1]);
       else {
         const s2 = def.size2 || sz;
         t.repeat.set(1 / sz, 1 / s2);
       }
       p.map = t;
-      const bump = def.bump && !this.tex[def.tex + '_nobump'] ? this.tex[def.bump] : null;
+      const bump = def.bump ? this.tex[def.bump] : null;
       if (bump) {
         const b = bump.clone();
         if (bump.image) b.needsUpdate = true;
@@ -666,6 +639,7 @@ export class Builder {
       lights: 0,
       caps: [],
       roofs: [],
+      cutHide: [], // parts of outdoor objects hidden when a lower floor is shown (pergola roof)
     };
     this._caps = new Map();
     this.model = model;
@@ -1713,6 +1687,8 @@ export class Builder {
       mat: (id, o) => B.mat(id, o),
       std: (o) => new B.T.MeshStandardMaterial(o),
       glass: (room) => B.glass(room),
+      // hide obj in floor views cut below top (m above the object's base), e.g. a pergola roof over the ground floor
+      hideBelow: (obj, top) => B.res.cutHide.push({ obj, top: (rec?.obj?.y ?? 0) + top }),
       add: (geo, mat, parent, cast, recv) => B.add(geo, mat, parent || root, cast, recv),
       bar: (a, b, sy, sz, mat, parent) => B.bar(a, b, sy, sz, mat, parent || root),
       glow: (geo, pos, o = {}) => {
